@@ -2,6 +2,7 @@
 // Saved to localStorage and mirrored over BroadcastChannel, same as the clock.
 // TODO(milestone 2): mirror to Supabase through the outbox for multi-device rooms.
 
+import type { FloorMotion } from './motions'
 import type { Position } from './roster'
 import type { Caucus, SpeakersList } from './speakers'
 import { emptySpeakersList } from './speakers'
@@ -12,6 +13,7 @@ export interface CommitteeState {
   attendance: Record<string, AttendanceStatus>
   gsl: SpeakersList
   caucus: Caucus | null
+  motions: FloorMotion[]
   /** Speech count per position for the session (GSL calls and caucus speeches). */
   speeches: Record<string, number>
   updated_at: number
@@ -22,6 +24,7 @@ export const emptyCommitteeState = (): CommitteeState => ({
   attendance: {},
   gsl: emptySpeakersList(),
   caucus: null,
+  motions: [],
   speeches: {},
   updated_at: 0,
 })
