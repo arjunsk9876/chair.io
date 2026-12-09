@@ -7,7 +7,7 @@ export const inputCls =
 
 export function Panel({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
   return (
-    <section className="rounded border border-zinc-200 p-4 dark:border-zinc-800">
+    <section aria-label={title} className="rounded border border-zinc-200 p-4 dark:border-zinc-800">
       <div className="mb-3 flex items-center gap-2">
         <h2 className="text-sm font-semibold text-zinc-500">{title}</h2>
         <div className="ml-auto flex gap-2">{actions}</div>
