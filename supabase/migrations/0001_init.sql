@@ -39,6 +39,8 @@ create table committee_staff (
   role text not null check (role in (
     'chair', 'vice_chair', 'tech', 'backroom', 'frontroom', 'crisis_director', 'helper'
   )),
+  -- Copied from the invitation, so staff lists can show who is who.
+  email text not null default '',
   primary key (committee_id, user_id, role)
 );
 
@@ -237,8 +239,8 @@ declare
   n int;
 begin
   if auth.uid() is null or me = '' then return 0; end if;
-  insert into committee_staff (committee_id, user_id, role)
-    select committee_id, auth.uid(), role from invitations where lower(email) = me and accepted_at is null
+  insert into committee_staff (committee_id, user_id, role, email)
+    select committee_id, auth.uid(), role, me from invitations where lower(email) = me and accepted_at is null
     on conflict do nothing;
   update invitations set accepted_at = now() where lower(email) = me and accepted_at is null;
   get diagnostics n = row_count;
