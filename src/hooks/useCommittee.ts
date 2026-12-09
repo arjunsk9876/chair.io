@@ -2,15 +2,36 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   loadCommittee,
   openCommitteeChannel,
+  saveCommittee,
   type CommitteeState,
 } from '../lib/committeeState'
+import { connectCommittee, isSyncedCommittee } from '../lib/sync/engine'
+import { diff } from '../lib/sync/items'
 
+const STAFF_NAME_KEY = 'chairio:staff-name'
+
+export type SyncState = 'local' | 'connecting' | 'live' | 'offline'
+
+/**
+ * One committee's shared state. Always saved on the device and shared with other windows
+ * on it; committees created in the database also sync with other staff's devices.
+ */
 export function useCommittee(committeeId: string) {
   const [state, setState] = useState<CommitteeState>(() => loadCommittee(committeeId))
+  const [sync, setSync] = useState<SyncState>('local')
   // The latest state, read synchronously by update(). Changes are computed once, outside
   // React's updater functions, because those may run twice and must not have side effects.
   const current = useRef(state)
   const channel = useRef<ReturnType<typeof openCommitteeChannel> | null>(null)
+  const remote = useRef<ReturnType<typeof connectCommittee> | null>(null)
+
+  /** Stores a state that came from elsewhere (another window or the database). */
+  const receive = useCallback((next: CommitteeState, share: boolean) => {
+    current.current = next
+    setState(next)
+    if (share) channel.current?.publish(next)
+    else saveCommittee(committeeId, next)
+  }, [committeeId])
 
   useEffect(() => {
     const initial = loadCommittee(committeeId)
@@ -22,14 +43,31 @@ export function useCommittee(committeeId: string) {
       setState(incoming)
     })
     channel.current = ch
-    return () => ch.close()
-  }, [committeeId])
+
+    if (isSyncedCommittee(committeeId)) {
+      remote.current = connectCommittee(committeeId, () => localStorage.getItem(STAFF_NAME_KEY) ?? '', {
+        onLoad: (loaded) => receive({ ...loaded, updated_at: Date.now() }, true),
+        onRow: (apply) => receive({ ...apply(current.current), updated_at: Date.now() }, true),
+        onStatus: setSync,
+      })
+    } else {
+      setSync('local')
+    }
+
+    return () => {
+      ch.close()
+      remote.current?.close()
+      remote.current = null
+    }
+  }, [committeeId, receive])
 
   const update = useCallback((fn: (s: CommitteeState) => CommitteeState) => {
-    const next = { ...fn(current.current), updated_at: Date.now() }
+    const prev = current.current
+    const next = { ...fn(prev), updated_at: Date.now() }
     current.current = next
     setState(next)
     channel.current?.publish(next)
+    remote.current?.push(diff(prev, next, remote.current.versions))
   }, [])
 
   const nameOf = useMemo(() => {
@@ -37,5 +75,5 @@ export function useCommittee(committeeId: string) {
     return (id: string | null) => (id ? (map.get(id) ?? 'Unknown') : null)
   }, [state.positions])
 
-  return { state, update, nameOf }
+  return { state, update, nameOf, sync }
 }
