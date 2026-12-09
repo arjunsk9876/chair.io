@@ -5,6 +5,7 @@
 import { appendFeed, makeEntry, type Actor, type FeedEntry, type FeedKind } from './feed'
 import type { ResolutionLink } from './links'
 import type { FloorMotion } from './motions'
+import type { Observation } from './observations'
 import type { CommitteeKind, PipelineItem } from './pipeline'
 import type { Position } from './roster'
 import type { Caucus, SpeakersList } from './speakers'
@@ -31,6 +32,8 @@ export interface CommitteeState {
   pois: Record<string, number>
   /** Chairs' private note per position, beside the scoring sheet. */
   delegateNotes: Record<string, string>
+  /** Helper observations awaiting chair review. */
+  observations: Observation[]
   /** Chairs record award decisions however they choose. No ranking. */
   awards: { text: string; by: string; at: number } | null
   /** Speech count per position for the session (GSL calls and caucus speeches). */
@@ -54,6 +57,7 @@ export const emptyCommitteeState = (): CommitteeState => ({
   resolutions: [],
   pois: {},
   delegateNotes: {},
+  observations: [],
   awards: null,
   speeches: {},
   updated_at: 0,
