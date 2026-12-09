@@ -103,9 +103,9 @@ test('chair search opens a member and keeps blank distinct from zero', async ({ 
   await page.getByRole('tab', { name: 'Feedback' }).click()
   await page.getByLabel('Find delegation').fill('Bra')
   await page.keyboard.press('Enter')
-  await expect(page.getByLabel('Note')).toBeFocused()
+  await expect(page.getByLabel('Note', { exact: true })).toBeFocused()
 
-  await page.getByLabel('Note').fill('Strong opening on debt relief')
+  await page.getByLabel('Note', { exact: true }).fill('Strong opening on debt relief')
   await page.getByLabel(/Score/).fill('0')
   const scoreCell = page.getByRole('row', { name: /Brazil/ }).getByRole('cell').last()
   await expect(scoreCell).toHaveText('0 ✎')

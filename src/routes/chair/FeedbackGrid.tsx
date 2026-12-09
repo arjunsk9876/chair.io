@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { PositionSearch } from '../../components/PositionSearch'
 import { inputCls } from '../../components/ui'
-import type { CommitteeState } from '../../lib/committeeState'
+import { countPoi, type CommitteeState } from '../../lib/committeeState'
 import { active, type Position } from '../../lib/roster'
 import type { AttendanceStatus } from '../../lib/types'
 
@@ -32,11 +32,12 @@ function useScores(committeeId: string) {
 interface Props {
   committeeId: string
   state: CommitteeState
+  update: (fn: (s: CommitteeState) => CommitteeState) => void
   onOpenRoster: () => void
 }
 
 /** Scoring and feedback on every position, by activity. */
-export function FeedbackGrid({ committeeId, state, onOpenRoster }: Props) {
+export function FeedbackGrid({ committeeId, state, update, onOpenRoster }: Props) {
   const [cells, setCells] = useScores(committeeId)
   const [activities, setActivities] = useState<string[]>(['General debate'])
   const caucusTitle = state.caucus?.title
@@ -86,6 +87,7 @@ export function FeedbackGrid({ committeeId, state, onOpenRoster }: Props) {
               <th className="sticky left-0 bg-white p-2 text-left dark:bg-zinc-950">Position</th>
               <th className="p-2 text-left text-xs font-normal text-zinc-500" title="Attendance">Att.</th>
               <th className="p-2 text-left text-xs font-normal text-zinc-500" title="Speeches this session">Sp.</th>
+              <th className="p-2 text-left text-xs font-normal text-zinc-500" title="Points of information this session">POI</th>
               {allActivities.map((a) => (
                 <th
                   key={a}
@@ -111,6 +113,7 @@ export function FeedbackGrid({ committeeId, state, onOpenRoster }: Props) {
                   {state.attendance[p.id] ? attendanceShort[state.attendance[p.id]] : '–'}
                 </td>
                 <td className="p-2 text-xs">{state.speeches[p.id] ?? 0}</td>
+                <td className="p-2 text-xs">{state.pois[p.id] ?? 0}</td>
                 {allActivities.map((a) => {
                   const c = cells[cellKey(p.id, a)]
                   return (
@@ -157,6 +160,27 @@ export function FeedbackGrid({ committeeId, state, onOpenRoster }: Props) {
                 value={cell.note}
                 onChange={(e) => updateCell({ note: e.target.value })}
                 rows={4}
+                className={inputCls}
+              />
+            </label>
+            <div className="mt-3 flex items-center gap-2 text-sm">
+              <span>Points of information: {state.pois[open.id] ?? 0}</span>
+              <button className="rounded border px-2 dark:border-zinc-700" aria-label={`Remove point of information for ${open.name}`}
+                onClick={() => update((s) => countPoi(s, open.id, -1))}>−</button>
+              <button className="rounded border px-2 dark:border-zinc-700" aria-label={`Add point of information for ${open.name}`}
+                onClick={() => update((s) => countPoi(s, open.id, 1))}>+</button>
+            </div>
+            <label className="mt-3 flex flex-col text-xs">
+              Private note on {open.name} (all activities)
+              <textarea
+                key={open.id}
+                defaultValue={state.delegateNotes[open.id] ?? ''}
+                rows={2}
+                onBlur={(e) => {
+                  const text = e.target.value
+                  if (text !== (state.delegateNotes[open.id] ?? ''))
+                    update((s) => ({ ...s, delegateNotes: { ...s.delegateNotes, [open.id]: text } }))
+                }}
                 className={inputCls}
               />
             </label>
