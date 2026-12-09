@@ -27,6 +27,12 @@ export interface CommitteeState {
   docUrl: string
   slidesUrl: string
   resolutions: ResolutionLink[]
+  /** Points of information per position for the session. */
+  pois: Record<string, number>
+  /** Chairs' private note per position, beside the scoring sheet. */
+  delegateNotes: Record<string, string>
+  /** Chairs record award decisions however they choose. No ranking. */
+  awards: { text: string; by: string; at: number } | null
   /** Speech count per position for the session (GSL calls and caucus speeches). */
   speeches: Record<string, number>
   updated_at: number
@@ -46,9 +52,17 @@ export const emptyCommitteeState = (): CommitteeState => ({
   docUrl: '',
   slidesUrl: '',
   resolutions: [],
+  pois: {},
+  delegateNotes: {},
+  awards: null,
   speeches: {},
   updated_at: 0,
 })
+
+export function countPoi(state: CommitteeState, positionId: string, delta: 1 | -1): CommitteeState {
+  const n = Math.max(0, (state.pois[positionId] ?? 0) + delta)
+  return { ...state, pois: { ...state.pois, [positionId]: n } }
+}
 
 export function countSpeech(state: CommitteeState, positionId: string | null, delta = 1): CommitteeState {
   if (!positionId) return state
@@ -67,9 +81,9 @@ export function withFeed(
   return { ...state, feed: appendFeed(state.feed, makeEntry(actor, kind, text, { restricted })) }
 }
 
-/** New session: fresh attendance and speech counts; roster and speakers list carry forward. */
+/** New session: fresh attendance, speech and POI counts; roster and speakers list carry forward. */
 export function startNewSession(state: CommitteeState): CommitteeState {
-  return { ...state, attendance: {}, speeches: {} }
+  return { ...state, attendance: {}, speeches: {}, pois: {} }
 }
 
 const key = (committeeId: string) => `chairio:committee:${committeeId}`
