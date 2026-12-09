@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures'
 
 async function addRoster(page: Page, committee: string, voting: string[]) {
   await page.goto(`/c/${committee}/chair`)
@@ -73,8 +73,6 @@ test('backroom traces a crisis note from receipt to decision', async ({ page }) 
   await addRoster(page, committee, [])
   await page.goto(`/c/${committee}/backroom`)
 
-  await page.getByLabel('Your name').fill('Sam')
-  await page.getByRole('button', { name: 'Continue' }).click()
   await page.getByLabel('Committee type').selectOption('crisis')
 
   const from = page.getByLabel('From')
