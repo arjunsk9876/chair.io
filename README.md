@@ -38,13 +38,18 @@ supabase/
 
 ## Routes
 
-| Path | Who |
-| --- | --- |
-| `/` | Conference home |
-| `/c/:id/chair` | Chairs: feedback and scoring, plus the roster and attendance they manage |
-| `/c/:id/tech` | Tech operator: timer, motions and votes, moderated caucus, general speakers list, tally |
-| `/c/:id/backroom` | Backroom: crisis notes or GA papers through each stage, with decisions and history |
-| `/projector/:id` | Room-facing timer (second window on HDMI display) |
+| Path | Who | What |
+| --- | --- | --- |
+| `/` | Organizers | Create committees; see what is waiting on each role |
+| `/c/:id/chair` | Chairs | Feedback grid with notes, POIs and private notes; helper observations; roster and attendance; crisis notes or papers; awards |
+| `/c/:id/tech` | Tech operator | Timer, motions and votes, moderated caucus, speakers list, tally, Doc/Slides/resolution links, display check |
+| `/c/:id/backroom` | Backroom | Crisis notes or GA papers through each stage with decisions and history; crisis timeline or agenda |
+| `/c/:id/helper` | Helpers | Phone form to send observations to the chairs |
+| `/projector/:id` | The room | Speaker name and timer only |
+
+Every workspace has an Activity feed: notices for other staff's actions, announcements that stay until
+dismissed, and an unread count in the tab title. Crisis note entries are visible only to chairs and backroom.
+Panels collapse, and tech can arrange its panels; the layout is saved on the device.
 
 ## Database
 
