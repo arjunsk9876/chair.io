@@ -3,6 +3,7 @@
 // TODO(milestone 2): mirror to Supabase through the outbox for multi-device rooms.
 
 import { appendFeed, makeEntry, type Actor, type FeedEntry, type FeedKind } from './feed'
+import type { ResolutionLink } from './links'
 import type { FloorMotion } from './motions'
 import type { CommitteeKind, PipelineItem } from './pipeline'
 import type { Position } from './roster'
@@ -22,6 +23,10 @@ export interface CommitteeState {
   feed: FeedEntry[]
   timeline: TimelineEvent[]
   agenda: AgendaBlock[]
+  /** Room-facing Google Doc and current Slides deck. */
+  docUrl: string
+  slidesUrl: string
+  resolutions: ResolutionLink[]
   /** Speech count per position for the session (GSL calls and caucus speeches). */
   speeches: Record<string, number>
   updated_at: number
@@ -38,6 +43,9 @@ export const emptyCommitteeState = (): CommitteeState => ({
   feed: [],
   timeline: [],
   agenda: [],
+  docUrl: '',
+  slidesUrl: '',
+  resolutions: [],
   speeches: {},
   updated_at: 0,
 })

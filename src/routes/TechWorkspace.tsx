@@ -8,6 +8,7 @@ import * as clock from '../lib/clock'
 import { countAttendance } from '../lib/roster'
 import { thresholds } from '../lib/voting'
 import { CaucusPanel } from './tech/CaucusPanel'
+import { DocumentsPanel } from './tech/DocumentsPanel'
 import { MotionsPanel } from './tech/MotionsPanel'
 import { SpeakersListPanel } from './tech/SpeakersListPanel'
 
@@ -109,6 +110,7 @@ export function TechWorkspace() {
       <CaucusPanel state={state} update={update} nameOf={nameOf} showSpeaker={showSpeaker} />
       <SpeakersListPanel state={state} update={update} nameOf={nameOf} showSpeaker={showSpeaker} />
       <TallyCalculator attendanceVoting={voting} />
+      <DocumentsPanel committeeId={committeeId} state={state} update={update} />
     </div>
   )
 }
