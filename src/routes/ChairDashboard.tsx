@@ -1,34 +1,77 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { PositionSearch } from '../components/PositionSearch'
+import { inputCls } from '../components/ui'
+import { useCommittee } from '../hooks/useCommittee'
+import { active, type Position } from '../lib/roster'
+import type { AttendanceStatus } from '../lib/types'
 
-// TODO(milestone 4): load delegations, activities and scores from Supabase; individual/shared modes.
-const demoDelegations = ['Argentina', 'Brazil', 'Canada', 'China', 'France', 'Germany', 'India', 'Japan']
-const demoActivities = ['Mod 1: Climate finance', 'Unmod 1', 'Mod 2: Debt relief']
+// TODO(milestone 4): scores to Supabase with authorship; individual and shared modes; helpers.
 
 type Cell = { score: number | null; note: string }
-const cellKey = (d: string, a: string) => `${d}::${a}`
+const cellKey = (positionId: string, activity: string) => `${positionId}::${activity}`
+const scoresKey = (committeeId: string) => `chairio:scores:${committeeId}`
+
+const attendanceShort: Record<AttendanceStatus, string> = {
+  present: 'P',
+  present_and_voting: 'PV',
+  absent: 'A',
+}
+
+function useScores(committeeId: string) {
+  const [cells, setCells] = useState<Record<string, Cell>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(scoresKey(committeeId)) ?? '{}') as Record<string, Cell>
+    } catch {
+      return {}
+    }
+  })
+  useEffect(() => localStorage.setItem(scoresKey(committeeId), JSON.stringify(cells)), [committeeId, cells])
+  return [cells, setCells] as const
+}
 
 export function ChairDashboard() {
-  const [query, setQuery] = useState('')
-  const [current, setCurrent] = useState(demoActivities[demoActivities.length - 1])
-  const [cells, setCells] = useState<Record<string, Cell>>({})
-  const [open, setOpen] = useState<string | null>(null)
+  const { committeeId = 'demo' } = useParams()
+  const { state } = useCommittee(committeeId)
+  const [cells, setCells] = useScores(committeeId)
+  const [activities, setActivities] = useState<string[]>(['General debate'])
+  const caucusTitle = state.caucus?.title
+  const allActivities = caucusTitle && !activities.includes(caucusTitle) ? [...activities, caucusTitle] : activities
+  const [current, setCurrent] = useState(allActivities[allActivities.length - 1])
+  const [open, setOpen] = useState<Position | null>(null)
+  const [newActivity, setNewActivity] = useState('')
   const noteRef = useRef<HTMLTextAreaElement>(null)
 
-  const matches = useMemo(
-    () => demoDelegations.filter((d) => d.toLowerCase().startsWith(query.toLowerCase())),
-    [query],
-  )
+  // Bring a newly opened caucus into view.
+  useEffect(() => {
+    if (caucusTitle) setCurrent(caucusTitle)
+  }, [caucusTitle])
 
-  const openDelegation = (d: string) => {
-    setOpen(d)
-    setQuery('')
+  const members = active(state.positions)
+
+  const openPosition = (p: Position) => {
+    setOpen(p)
     queueMicrotask(() => noteRef.current?.focus())
   }
 
-  const cell = open ? cells[cellKey(open, current)] ?? { score: null, note: '' } : null
-  const update = (patch: Partial<Cell>) =>
-    open &&
-    setCells((c) => ({ ...c, [cellKey(open, current)]: { ...(c[cellKey(open, current)] ?? { score: null, note: '' }), ...patch } }))
+  const cell = open ? (cells[cellKey(open.id, current)] ?? { score: null, note: '' }) : null
+  const updateCell = (patch: Partial<Cell>) => {
+    if (!open) return
+    const k = cellKey(open.id, current)
+    setCells((c) => ({ ...c, [k]: { ...(c[k] ?? { score: null, note: '' }), ...patch } }))
+  }
+
+  if (members.length === 0) {
+    return (
+      <p className="text-sm text-zinc-500">
+        No members yet.{' '}
+        <Link className="underline" to="../roster">
+          Add the committee’s members
+        </Link>{' '}
+        to start scoring.
+      </p>
+    )
+  }
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
@@ -36,31 +79,36 @@ export function ChairDashboard() {
         <table className="w-full text-sm">
           <thead>
             <tr>
-              <th className="sticky left-0 bg-white p-2 text-left dark:bg-zinc-950">Delegation</th>
-              {demoActivities.map((a) => (
+              <th className="sticky left-0 bg-white p-2 text-left dark:bg-zinc-950">Position</th>
+              <th className="p-2 text-left text-xs font-normal text-zinc-500" title="Attendance">Att.</th>
+              <th className="p-2 text-left text-xs font-normal text-zinc-500" title="Speeches this session">Sp.</th>
+              {allActivities.map((a) => (
                 <th
                   key={a}
-                  onClick={() => setCurrent(a)}
-                  className={`cursor-pointer p-2 text-left font-medium ${a === current ? 'bg-sky-50 dark:bg-sky-950' : ''}`}
+                  className={`p-2 text-left font-medium ${a === current ? 'bg-sky-50 dark:bg-sky-950' : ''}`}
                 >
-                  {a}
+                  <button onClick={() => setCurrent(a)} aria-pressed={a === current}>
+                    {a}
+                  </button>
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {demoDelegations.map((d) => (
-              <tr key={d} className="border-t border-zinc-100 dark:border-zinc-900">
-                <th
-                  scope="row"
-                  className="sticky left-0 bg-white p-2 text-left font-normal dark:bg-zinc-950"
-                >
-                  <button className="hover:underline" onClick={() => openDelegation(d)}>
-                    {d}
+            {members.map((p) => (
+              <tr key={p.id} className="border-t border-zinc-100 dark:border-zinc-900">
+                <th scope="row" className="sticky left-0 bg-white p-2 text-left font-normal dark:bg-zinc-950">
+                  <button className="text-left hover:underline" onClick={() => openPosition(p)}>
+                    {p.name}
+                    {p.delegate && <span className="block text-xs text-zinc-500">{p.delegate}</span>}
                   </button>
                 </th>
-                {demoActivities.map((a) => {
-                  const c = cells[cellKey(d, a)]
+                <td className="p-2 text-xs text-zinc-500">
+                  {state.attendance[p.id] ? attendanceShort[state.attendance[p.id]] : '–'}
+                </td>
+                <td className="p-2 text-xs">{state.speeches[p.id] ?? 0}</td>
+                {allActivities.map((a) => {
+                  const c = cells[cellKey(p.id, a)]
                   return (
                     <td key={a} className={`p-2 ${a === current ? 'bg-sky-50 dark:bg-sky-950' : ''}`}>
                       {c?.score ?? ''}
@@ -75,37 +123,17 @@ export function ChairDashboard() {
       </div>
 
       <aside className="flex flex-col gap-3">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (matches[0]) openDelegation(matches[0])
-          }}
-        >
-          <label className="flex flex-col text-xs text-zinc-500">
-            Find delegation
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Type “Bra” and press Enter"
-              className="mt-1 rounded border px-2 py-1 text-base text-inherit dark:border-zinc-700 dark:bg-zinc-900"
-            />
-          </label>
-          {query && (
-            <ul className="mt-1 rounded border text-sm dark:border-zinc-700">
-              {matches.map((m) => (
-                <li key={m}>
-                  <button type="button" className="w-full p-1 text-left" onClick={() => openDelegation(m)}>
-                    {m}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </form>
+        <PositionSearch
+          label="Find delegation"
+          placeholder="Type “Bra” and press Enter"
+          positions={state.positions}
+          onPick={openPosition}
+        />
 
         {open && cell && (
           <div className="rounded border border-zinc-200 p-3 dark:border-zinc-800">
-            <div className="font-medium">{open}</div>
+            <div className="font-medium">{open.name}</div>
+            {open.delegate && <div className="text-xs text-zinc-500">{open.delegate}</div>}
             <div className="mb-2 text-xs text-zinc-500">{current}</div>
             <label className="flex flex-col text-xs">
               Score (blank ≠ 0)
@@ -114,8 +142,8 @@ export function ChairDashboard() {
                 min={0}
                 max={10}
                 value={cell.score ?? ''}
-                onChange={(e) => update({ score: e.target.value === '' ? null : Number(e.target.value) })}
-                className="mt-1 w-20 rounded border px-2 py-1 text-base dark:border-zinc-700 dark:bg-zinc-900"
+                onChange={(e) => updateCell({ score: e.target.value === '' ? null : Number(e.target.value) })}
+                className={`${inputCls} w-20`}
               />
             </label>
             <label className="mt-2 flex flex-col text-xs">
@@ -123,13 +151,31 @@ export function ChairDashboard() {
               <textarea
                 ref={noteRef}
                 value={cell.note}
-                onChange={(e) => update({ note: e.target.value })}
+                onChange={(e) => updateCell({ note: e.target.value })}
                 rows={4}
-                className="mt-1 rounded border px-2 py-1 text-base dark:border-zinc-700 dark:bg-zinc-900"
+                className={inputCls}
               />
             </label>
           </div>
         )}
+
+        <form
+          className="flex items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const name = newActivity.trim()
+            if (!name || allActivities.includes(name)) return
+            setActivities((a) => [...a, name])
+            setCurrent(name)
+            setNewActivity('')
+          }}
+        >
+          <label className="flex flex-1 flex-col text-xs">
+            New scoring column
+            <input value={newActivity} onChange={(e) => setNewActivity(e.target.value)} placeholder="Unmod 1" className={inputCls} />
+          </label>
+          <button className="rounded border px-3 py-1 text-sm dark:border-zinc-700">Add</button>
+        </form>
       </aside>
     </div>
   )
