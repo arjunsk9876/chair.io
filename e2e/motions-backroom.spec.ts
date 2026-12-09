@@ -81,7 +81,7 @@ test('backroom traces a crisis note from receipt to decision', async ({ page }) 
   await page.getByLabel('Title').fill('Seize the port')
   await page.getByLabel('Text').fill('Brazil deploys the navy to the strait.')
   await page.getByLabel('Priority').selectOption('urgent')
-  await page.getByRole('button', { name: 'Log' }).click()
+  await page.getByRole('button', { name: 'Log', exact: true }).click()
 
   await expect(page.getByRole('region', { name: 'Submitted' })).toContainText('Seize the port')
   await page.getByRole('button', { name: /Seize the port/ }).click()
