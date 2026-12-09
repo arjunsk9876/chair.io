@@ -1,39 +1,25 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { btn, inputCls, NumberField, Panel } from '../components/ui'
 import { useClock } from '../hooks/useClock'
+import { useCommittee } from '../hooks/useCommittee'
+import { formatClock } from '../lib/caucus'
 import * as clock from '../lib/clock'
-import { formatClock, speakerSlots } from '../lib/caucus'
+import { countAttendance } from '../lib/roster'
 import { thresholds } from '../lib/voting'
+import { CaucusPanel } from './tech/CaucusPanel'
+import { SpeakersListPanel } from './tech/SpeakersListPanel'
 
-function Panel({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="rounded border border-zinc-200 p-4 dark:border-zinc-800">
-      <h2 className="mb-3 text-sm font-semibold text-zinc-500">{title}</h2>
-      {children}
-    </section>
-  )
-}
-
-function NumberField(props: { label: string; value: number; onChange: (n: number) => void }) {
-  return (
-    <label className="flex flex-col text-xs">
-      {props.label}
-      <input
-        type="number"
-        min={0}
-        value={props.value}
-        onChange={(e) => props.onChange(Number(e.target.value))}
-        className="mt-1 w-24 rounded border px-2 py-1 text-base dark:border-zinc-700 dark:bg-zinc-900"
-      />
-    </label>
-  )
-}
-
-function ClockControls({ committeeId }: { committeeId: string }) {
-  const { state, remaining, apply } = useClock(committeeId)
+function ClockPanel({
+  committeeId,
+  timer,
+}: {
+  committeeId: string
+  timer: ReturnType<typeof useClock>
+}) {
+  const { state, remaining, apply } = timer
   const [speakerSec, setSpeakerSec] = useState(30)
   const [speaker, setSpeaker] = useState('')
-  const btn = 'rounded border px-3 py-1 dark:border-zinc-700'
 
   return (
     <Panel title="Timer">
@@ -49,12 +35,7 @@ function ClockControls({ committeeId }: { committeeId: string }) {
         <button className={btn} onClick={() => apply((c) => clock.reset(c, speakerSec * 1000))}>
           Reset
         </button>
-        <a
-          className={btn}
-          href={`/projector/${committeeId}`}
-          target="chairio-projector"
-          rel="noopener"
-        >
+        <a className={btn} href={`/projector/${committeeId}`} target="chairio-projector" rel="noopener">
           Open projector timer
         </a>
       </div>
@@ -68,11 +49,7 @@ function ClockControls({ committeeId }: { committeeId: string }) {
       >
         <label className="flex flex-col text-xs">
           Next speaker
-          <input
-            value={speaker}
-            onChange={(e) => setSpeaker(e.target.value)}
-            className="mt-1 rounded border px-2 py-1 text-base dark:border-zinc-700 dark:bg-zinc-900"
-          />
+          <input value={speaker} onChange={(e) => setSpeaker(e.target.value)} className={inputCls} />
         </label>
         <NumberField label="Speaker sec" value={speakerSec} onChange={setSpeakerSec} />
         <button className={btn}>Set speaker</button>
@@ -81,15 +58,22 @@ function ClockControls({ committeeId }: { committeeId: string }) {
   )
 }
 
-function TallyCalculator() {
-  const [present, setPresent] = useState(50)
+function TallyCalculator({ attendanceVoting }: { attendanceVoting: number }) {
+  // Starts from present-and-voting on the Members page; the operator can override.
+  const [override, setOverride] = useState<number | null>(null)
   const [abstain, setAbstain] = useState(0)
+  const present = override ?? attendanceVoting
   const t = thresholds(present, abstain)
   return (
     <Panel title="Tally calculator">
-      <div className="mb-3 flex gap-3">
-        <NumberField label="Present and voting" value={present} onChange={setPresent} />
+      <div className="mb-3 flex items-end gap-3">
+        <NumberField label="Present and voting" value={present} onChange={setOverride} />
         <NumberField label="Abstentions" value={abstain} onChange={setAbstain} />
+        {override !== null && (
+          <button className="pb-1 text-xs underline" onClick={() => setOverride(null)}>
+            Use attendance ({attendanceVoting})
+          </button>
+        )}
       </div>
       <dl className="grid grid-cols-3 gap-2 text-sm">
         <dt className="text-zinc-500">Denominator</dt>
@@ -103,32 +87,20 @@ function TallyCalculator() {
   )
 }
 
-function SlotPreview() {
-  const [min, setMin] = useState(9)
-  const [sec, setSec] = useState(30)
-  const { slots, leftoverSec } = speakerSlots(min * 60, sec)
-  return (
-    <Panel title="Moderated caucus slots">
-      <div className="mb-3 flex gap-3">
-        <NumberField label="Total minutes" value={min} onChange={setMin} />
-        <NumberField label="Speaker seconds" value={sec} onChange={setSec} />
-      </div>
-      <p className="text-sm">
-        <span className="text-2xl font-semibold">{slots}</span> slots
-        {leftoverSec > 0 && <span className="text-amber-600"> · {leftoverSec}s left over</span>}
-      </p>
-    </Panel>
-  )
-}
-
 export function TechWorkspace() {
   const { committeeId = 'demo' } = useParams()
-  // TODO(milestone 3): motion entry and ordering, moderated queue, general speakers list.
+  const timer = useClock(committeeId)
+  const { state, update, nameOf } = useCommittee(committeeId)
+  const showSpeaker = (name: string | null, seconds: number) =>
+    timer.apply((c) => clock.setSpeaker(c, name, seconds * 1000))
+  const voting = countAttendance(state.positions, state.attendance).present_and_voting
+
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <ClockControls committeeId={committeeId} />
-      <TallyCalculator />
-      <SlotPreview />
+      <ClockPanel committeeId={committeeId} timer={timer} />
+      <TallyCalculator attendanceVoting={voting} />
+      <CaucusPanel state={state} update={update} nameOf={nameOf} showSpeaker={showSpeaker} />
+      <SpeakersListPanel state={state} update={update} nameOf={nameOf} showSpeaker={showSpeaker} />
     </div>
   )
 }
