@@ -42,8 +42,8 @@ supabase/
 | --- | --- |
 | `/` | Conference home |
 | `/c/:id/chair` | Chairs: feedback and scoring, plus the roster and attendance they manage |
-| `/c/:id/tech` | Tech operator: timer, tally, moderated caucus, general speakers list |
-| `/c/:id/backroom` | Backroom and crisis staff |
+| `/c/:id/tech` | Tech operator: timer, motions and votes, moderated caucus, general speakers list, tally |
+| `/c/:id/backroom` | Backroom: crisis notes or GA papers through each stage, with decisions and history |
 | `/projector/:id` | Room-facing timer (second window on HDMI display) |
 
 ## Database
