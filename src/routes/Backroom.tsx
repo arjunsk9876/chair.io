@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+
 import { PositionSearch } from '../components/PositionSearch'
 import { btn, iconBtn, inputCls, Panel } from '../components/ui'
-import { useCommittee } from '../hooks/useCommittee'
+import { useCommitteeContext } from '../hooks/useCommittee'
 import { withFeed } from '../lib/committeeState'
 import { AgendaPanel, TimelinePanel } from './backroom/PlanPanels'
 import { useActor } from '../hooks/useActor'
@@ -256,8 +256,7 @@ function ItemDetail({
 }
 
 export function Backroom() {
-  const { committeeId = 'demo' } = useParams()
-  const { state, update, nameOf } = useCommittee(committeeId)
+  const { state, update, nameOf } = useCommitteeContext()
   const actor = useActor()
   const me = actor.name
   const [openId, setOpenId] = useState<string | null>(null)

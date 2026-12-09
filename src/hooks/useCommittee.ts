@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   loadCommittee,
   openCommitteeChannel,
   saveCommittee,
   type CommitteeState,
 } from '../lib/committeeState'
+import { canOpenCommittee, useSession } from '../lib/sync/account'
 import { connectCommittee, isSyncedCommittee } from '../lib/sync/engine'
 import { diff } from '../lib/sync/items'
 
 const STAFF_NAME_KEY = 'chairio:staff-name'
 
-export type SyncState = 'local' | 'connecting' | 'live' | 'offline'
+/** local: this device only. signed_out / no_access: a shared committee this person can't load. */
+export type SyncState = 'local' | 'signed_out' | 'no_access' | 'connecting' | 'live' | 'offline'
 
 /**
  * One committee's shared state. Always saved on the device and shared with other windows
@@ -19,6 +21,8 @@ export type SyncState = 'local' | 'connecting' | 'live' | 'offline'
 export function useCommittee(committeeId: string) {
   const [state, setState] = useState<CommitteeState>(() => loadCommittee(committeeId))
   const [sync, setSync] = useState<SyncState>('local')
+  const { session, ready } = useSession()
+  const userId = session?.user.id
   // The latest state, read synchronously by update(). Changes are computed once, outside
   // React's updater functions, because those may run twice and must not have side effects.
   const current = useRef(state)
@@ -43,23 +47,40 @@ export function useCommittee(committeeId: string) {
       setState(incoming)
     })
     channel.current = ch
+    return () => ch.close()
+  }, [committeeId])
 
-    if (isSyncedCommittee(committeeId)) {
+  useEffect(() => {
+    if (!isSyncedCommittee(committeeId)) {
+      setSync('local')
+      return
+    }
+    if (!ready) return
+    if (!userId) {
+      setSync('signed_out')
+      return
+    }
+    let cancelled = false
+    setSync('connecting')
+    // Check access first: a non-member gets no rows back, which must not wipe the local copy.
+    void canOpenCommittee(committeeId).then((ok) => {
+      if (cancelled) return
+      if (!ok) {
+        setSync('no_access')
+        return
+      }
       remote.current = connectCommittee(committeeId, () => localStorage.getItem(STAFF_NAME_KEY) ?? '', {
         onLoad: (loaded) => receive({ ...loaded, updated_at: Date.now() }, true),
         onRow: (apply) => receive({ ...apply(current.current), updated_at: Date.now() }, true),
         onStatus: setSync,
       })
-    } else {
-      setSync('local')
-    }
-
+    })
     return () => {
-      ch.close()
+      cancelled = true
       remote.current?.close()
       remote.current = null
     }
-  }, [committeeId, receive])
+  }, [committeeId, receive, ready, userId])
 
   const update = useCallback((fn: (s: CommitteeState) => CommitteeState) => {
     const prev = current.current
@@ -76,4 +97,15 @@ export function useCommittee(committeeId: string) {
   }, [state.positions])
 
   return { state, update, nameOf, sync }
+}
+
+export type Committee = ReturnType<typeof useCommittee>
+
+/** One committee connection per window, opened by the committee layout. */
+export const CommitteeContext = createContext<Committee | null>(null)
+
+export function useCommitteeContext(): Committee {
+  const c = useContext(CommitteeContext)
+  if (!c) throw new Error('useCommitteeContext must be used inside a committee layout')
+  return c
 }

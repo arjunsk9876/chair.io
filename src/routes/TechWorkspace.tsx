@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 import { btn, inputCls, NumberField, Panel } from '../components/ui'
 import { useClock } from '../hooks/useClock'
-import { useCommittee } from '../hooks/useCommittee'
+import { useCommitteeContext } from '../hooks/useCommittee'
 import { usePanelOrder } from '../hooks/useLayout'
 import { formatClock } from '../lib/caucus'
 import * as clock from '../lib/clock'
@@ -93,7 +93,7 @@ function TallyCalculator({ attendanceVoting }: { attendanceVoting: number }) {
 export function TechWorkspace() {
   const { committeeId = 'demo' } = useParams()
   const timer = useClock(committeeId)
-  const { state, update, nameOf } = useCommittee(committeeId)
+  const { state, update, nameOf } = useCommitteeContext()
   const showSpeaker = (name: string | null, seconds: number) =>
     timer.apply((c) => clock.setSpeaker(c, name, seconds * 1000))
   const voting = countAttendance(state.positions, state.attendance).present_and_voting

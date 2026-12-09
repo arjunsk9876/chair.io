@@ -1,18 +1,17 @@
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+
 import { PositionSearch } from '../components/PositionSearch'
 import { btn, iconBtn, inputCls } from '../components/ui'
 import { useActor } from '../hooks/useActor'
-import { useCommittee } from '../hooks/useCommittee'
+import { useCommitteeContext } from '../hooks/useCommittee'
 import { withFeed } from '../lib/committeeState'
 import { addObservation } from '../lib/observations'
 import type { Position } from '../lib/roster'
 
 /** Phone-sized form for helpers to send attributed observations to the chairs. */
 export function HelperPage() {
-  const { committeeId = 'demo' } = useParams()
   const actor = useActor()
-  const { state, update } = useCommittee(committeeId)
+  const { state, update } = useCommitteeContext()
   const [position, setPosition] = useState<Position | null>(null)
   const [text, setText] = useState('')
   const [sent, setSent] = useState<string | null>(null)
