@@ -7,6 +7,7 @@ import type { FloorMotion } from './motions'
 import type { CommitteeKind, PipelineItem } from './pipeline'
 import type { Position } from './roster'
 import type { Caucus, SpeakersList } from './speakers'
+import type { AgendaBlock, TimelineEvent } from './timeline'
 import { emptySpeakersList } from './speakers'
 import type { AttendanceStatus } from './types'
 
@@ -19,6 +20,8 @@ export interface CommitteeState {
   motions: FloorMotion[]
   pipeline: PipelineItem[]
   feed: FeedEntry[]
+  timeline: TimelineEvent[]
+  agenda: AgendaBlock[]
   /** Speech count per position for the session (GSL calls and caucus speeches). */
   speeches: Record<string, number>
   updated_at: number
@@ -33,6 +36,8 @@ export const emptyCommitteeState = (): CommitteeState => ({
   motions: [],
   pipeline: [],
   feed: [],
+  timeline: [],
+  agenda: [],
   speeches: {},
   updated_at: 0,
 })

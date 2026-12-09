@@ -4,6 +4,7 @@ import { PositionSearch } from '../components/PositionSearch'
 import { btn, iconBtn, inputCls, Panel } from '../components/ui'
 import { useCommittee } from '../hooks/useCommittee'
 import { withFeed } from '../lib/committeeState'
+import { AgendaPanel, TimelinePanel } from './backroom/PlanPanels'
 import { useActor } from '../hooks/useActor'
 import {
   addItem,
@@ -345,6 +346,11 @@ export function Backroom() {
             positions={state.positions}
             onLog={(n) => apply((items) => addItem(items, n, me), `Logged ${n.type.toLowerCase()}: ${n.title}`)}
           />
+          {state.kind === 'crisis' ? (
+            <TimelinePanel state={state} update={update} />
+          ) : (
+            <AgendaPanel state={state} update={update} />
+          )}
         </div>
       </div>
     </div>
