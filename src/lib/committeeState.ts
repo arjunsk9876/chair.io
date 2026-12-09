@@ -1,0 +1,68 @@
+// Committee state shared by every window on this device (chair, tech, backroom).
+// Saved to localStorage and mirrored over BroadcastChannel, same as the clock.
+// TODO(milestone 2): mirror to Supabase through the outbox for multi-device rooms.
+
+import type { Position } from './roster'
+import type { Caucus, SpeakersList } from './speakers'
+import { emptySpeakersList } from './speakers'
+import type { AttendanceStatus } from './types'
+
+export interface CommitteeState {
+  positions: Position[]
+  attendance: Record<string, AttendanceStatus>
+  gsl: SpeakersList
+  caucus: Caucus | null
+  /** Speech count per position for the session (GSL calls and caucus speeches). */
+  speeches: Record<string, number>
+  updated_at: number
+}
+
+export const emptyCommitteeState = (): CommitteeState => ({
+  positions: [],
+  attendance: {},
+  gsl: emptySpeakersList(),
+  caucus: null,
+  speeches: {},
+  updated_at: 0,
+})
+
+export function countSpeech(state: CommitteeState, positionId: string | null, delta = 1): CommitteeState {
+  if (!positionId) return state
+  const n = Math.max(0, (state.speeches[positionId] ?? 0) + delta)
+  return { ...state, speeches: { ...state.speeches, [positionId]: n } }
+}
+
+/** New session: fresh attendance and speech counts; roster and speakers list carry forward. */
+export function startNewSession(state: CommitteeState): CommitteeState {
+  return { ...state, attendance: {}, speeches: {} }
+}
+
+const key = (committeeId: string) => `chairio:committee:${committeeId}`
+
+export function loadCommittee(committeeId: string): CommitteeState {
+  try {
+    const raw = localStorage.getItem(key(committeeId))
+    return raw ? { ...emptyCommitteeState(), ...(JSON.parse(raw) as CommitteeState) } : emptyCommitteeState()
+  } catch {
+    return emptyCommitteeState()
+  }
+}
+
+export function openCommitteeChannel(committeeId: string, onState: (s: CommitteeState) => void) {
+  const ch = new BroadcastChannel(key(committeeId))
+  ch.onmessage = (e: MessageEvent<CommitteeState>) => onState(e.data)
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === key(committeeId) && e.newValue) onState(JSON.parse(e.newValue) as CommitteeState)
+  }
+  window.addEventListener('storage', onStorage)
+  return {
+    publish(s: CommitteeState) {
+      localStorage.setItem(key(committeeId), JSON.stringify(s))
+      ch.postMessage(s)
+    },
+    close() {
+      ch.close()
+      window.removeEventListener('storage', onStorage)
+    },
+  }
+}
