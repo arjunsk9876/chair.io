@@ -3,28 +3,33 @@
 // TODO(milestone 2): mirror to Supabase through the outbox for multi-device rooms.
 
 import type { FloorMotion } from './motions'
+import type { CommitteeKind, PipelineItem } from './pipeline'
 import type { Position } from './roster'
 import type { Caucus, SpeakersList } from './speakers'
 import { emptySpeakersList } from './speakers'
 import type { AttendanceStatus } from './types'
 
 export interface CommitteeState {
+  kind: CommitteeKind
   positions: Position[]
   attendance: Record<string, AttendanceStatus>
   gsl: SpeakersList
   caucus: Caucus | null
   motions: FloorMotion[]
+  pipeline: PipelineItem[]
   /** Speech count per position for the session (GSL calls and caucus speeches). */
   speeches: Record<string, number>
   updated_at: number
 }
 
 export const emptyCommitteeState = (): CommitteeState => ({
+  kind: 'general_assembly',
   positions: [],
   attendance: {},
   gsl: emptySpeakersList(),
   caucus: null,
   motions: [],
+  pipeline: [],
   speeches: {},
   updated_at: 0,
 })
