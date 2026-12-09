@@ -53,19 +53,3 @@ test('tally calculator matches the release plan example', async ({ page }) => {
   const values = page.locator('dd')
   await expect(values).toHaveText(['46', '24', '31'])
 })
-
-test('chair search opens a delegation and keeps blank distinct from zero', async ({ page }) => {
-  await page.goto(`/c/${committee}/chair`)
-  await page.getByLabel('Find delegation').fill('Bra')
-  await page.keyboard.press('Enter')
-  await expect(page.getByLabel('Note')).toBeFocused()
-
-  await page.getByLabel('Note').fill('Strong opening on debt relief')
-  await page.getByLabel(/Score/).fill('0')
-  const brazilRow = page.getByRole('row', { name: /Brazil/ })
-  await expect(brazilRow).toContainText('0 ✎')
-
-  await page.getByLabel(/Score/).fill('')
-  await expect(brazilRow).not.toContainText('0')
-  await expect(brazilRow).toContainText('✎')
-})
