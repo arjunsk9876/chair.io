@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { useCommittee } from '../hooks/useCommittee'
+import { useCommitteeContext } from '../hooks/useCommittee'
 import { unreviewed } from '../lib/observations'
 import { active } from '../lib/roster'
 import { AwardsPanel } from './chair/AwardsPanel'
@@ -8,13 +8,18 @@ import { BackroomNotes } from './chair/BackroomNotes'
 import { FeedbackGrid } from './chair/FeedbackGrid'
 import { ObservationsPanel } from './chair/ObservationsPanel'
 import { RosterPanel } from './chair/RosterPanel'
+import { StaffPanel } from './chair/StaffPanel'
+import { ConflictsPanel } from './chair/ConflictsPanel'
+import { useSession } from '../lib/sync/account'
 
-type View = 'feedback' | 'observations' | 'roster' | 'backroom' | 'awards'
+type View = 'feedback' | 'observations' | 'roster' | 'backroom' | 'awards' | 'conflicts' | 'staff'
 
 /** Chairs' private workspace: feedback, roster and attendance, backroom records and awards. */
 export function ChairWorkspace() {
   const { committeeId = 'demo' } = useParams()
-  const { state, update, nameOf } = useCommittee(committeeId)
+  const { state, update, nameOf, sync } = useCommitteeContext()
+  const { session } = useSession()
+  const shared = sync !== 'local'
   const [view, setView] = useState<View>(() => (active(state.positions).length ? 'feedback' : 'roster'))
 
   const newObs = unreviewed(state.observations).length
@@ -24,6 +29,10 @@ export function ChairWorkspace() {
     { id: 'roster', label: 'Roster and attendance' },
     { id: 'backroom', label: state.kind === 'crisis' ? 'Crisis notes' : 'Papers' },
     { id: 'awards', label: 'Awards' },
+    ...(state.conflicts.length
+      ? [{ id: 'conflicts' as View, label: `Edit conflicts (${state.conflicts.length})` }]
+      : []),
+    ...(shared ? [{ id: 'staff' as View, label: 'Staff' }] : []),
   ]
 
   return (
@@ -48,6 +57,8 @@ export function ChairWorkspace() {
       {view === 'roster' && <RosterPanel state={state} update={update} />}
       {view === 'backroom' && <BackroomNotes state={state} nameOf={nameOf} />}
       {view === 'awards' && <AwardsPanel state={state} update={update} />}
+      {view === 'conflicts' && <ConflictsPanel state={state} update={update} nameOf={nameOf} />}
+      {view === 'staff' && shared && <StaffPanel committeeId={committeeId} myUserId={session?.user.id} />}
     </div>
   )
 }
