@@ -13,7 +13,16 @@ cp .env.example .env.local   # optional: add Supabase keys
 npm run dev
 ```
 
-The app runs local-only without Supabase keys.
+The app runs local-only without Supabase keys. Committee state (members, attendance,
+speakers lists, caucus queue) is shared between windows on the same device until the
+database sync lands in milestone 2.
+
+## Test
+
+```bash
+npm test          # unit tests
+npm run test:e2e  # browser tests (uses installed Google Chrome locally)
+```
 
 ## Layout
 
@@ -32,8 +41,9 @@ supabase/
 | Path | Who |
 | --- | --- |
 | `/` | Conference home |
+| `/c/:id/roster` | Members: chairs add positions and delegates, take attendance |
 | `/c/:id/chair` | Chairs and vice chairs |
-| `/c/:id/tech` | Tech operator |
+| `/c/:id/tech` | Tech operator: timer, tally, moderated caucus, general speakers list |
 | `/c/:id/backroom` | Backroom and crisis staff |
 | `/projector/:id` | Room-facing timer (second window on HDMI display) |
 
