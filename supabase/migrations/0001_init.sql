@@ -266,6 +266,7 @@ declare
   coll text;
   iid text;
   existing committee_items;
+  conflict_id text;
   applied int := 0;
   conflicts jsonb := '[]'::jsonb;
 begin
@@ -285,13 +286,14 @@ begin
       for update;
 
     if found and ch ? 'base_version' and (ch ->> 'base_version')::int <> existing.version then
+      conflict_id := coll || '/' || iid || '/' || gen_random_uuid();
       insert into committee_items (committee_id, collection, item_id, data, updated_by, updated_by_name)
       values (
-        p_committee, 'conflicts', coll || '/' || iid || '/' || gen_random_uuid(),
+        p_committee, 'conflicts', conflict_id,
         jsonb_build_object(
-          'collection', coll, 'item_id', iid,
+          'id', conflict_id, 'collection', coll, 'item_id', iid,
           'kept', existing.data, 'kept_by', existing.updated_by_name,
-          'other', ch -> 'data', 'other_by', p_name, 'at', now()
+          'other', ch -> 'data', 'other_by', p_name, 'at', (extract(epoch from now()) * 1000)::bigint
         ),
         auth.uid(), p_name
       );
