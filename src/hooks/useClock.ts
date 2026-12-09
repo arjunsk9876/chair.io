@@ -7,13 +7,18 @@ export function useClock(committeeId: string) {
   const [state, setState] = useState<ClockState>(
     () => clock.loadClock(committeeId) ?? clock.emptyClock(committeeId),
   )
+  // Changes are computed once from the latest state, outside React's updater functions,
+  // which may run twice and must not publish.
+  const current = useRef(state)
   const [now, setNow] = useState(() => Date.now())
   const channel = useRef<ReturnType<typeof clock.openClockChannel> | null>(null)
 
   useEffect(() => {
-    const ch = clock.openClockChannel(committeeId, (incoming) =>
-      setState((cur) => (incoming.updated_at >= cur.updated_at ? incoming : cur)),
-    )
+    const ch = clock.openClockChannel(committeeId, (incoming) => {
+      if (incoming.updated_at < current.current.updated_at) return
+      current.current = incoming
+      setState(incoming)
+    })
     channel.current = ch
     return () => ch.close()
   }, [committeeId])
@@ -24,11 +29,10 @@ export function useClock(committeeId: string) {
   }, [])
 
   const apply = useCallback((fn: (c: ClockState) => ClockState) => {
-    setState((cur) => {
-      const next = fn(cur)
-      channel.current?.publish(next)
-      return next
-    })
+    const next = fn(current.current)
+    current.current = next
+    setState(next)
+    channel.current?.publish(next)
   }, [])
 
   return { state, remaining: clock.remainingMs(state, now), apply }

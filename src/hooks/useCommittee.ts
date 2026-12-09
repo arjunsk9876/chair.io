@@ -7,23 +7,29 @@ import {
 
 export function useCommittee(committeeId: string) {
   const [state, setState] = useState<CommitteeState>(() => loadCommittee(committeeId))
+  // The latest state, read synchronously by update(). Changes are computed once, outside
+  // React's updater functions, because those may run twice and must not have side effects.
+  const current = useRef(state)
   const channel = useRef<ReturnType<typeof openCommitteeChannel> | null>(null)
 
   useEffect(() => {
-    setState(loadCommittee(committeeId))
-    const ch = openCommitteeChannel(committeeId, (incoming) =>
-      setState((cur) => (incoming.updated_at >= cur.updated_at ? incoming : cur)),
-    )
+    const initial = loadCommittee(committeeId)
+    current.current = initial
+    setState(initial)
+    const ch = openCommitteeChannel(committeeId, (incoming) => {
+      if (incoming.updated_at < current.current.updated_at) return
+      current.current = incoming
+      setState(incoming)
+    })
     channel.current = ch
     return () => ch.close()
   }, [committeeId])
 
   const update = useCallback((fn: (s: CommitteeState) => CommitteeState) => {
-    setState((cur) => {
-      const next = { ...fn(cur), updated_at: Date.now() }
-      channel.current?.publish(next)
-      return next
-    })
+    const next = { ...fn(current.current), updated_at: Date.now() }
+    current.current = next
+    setState(next)
+    channel.current?.publish(next)
   }, [])
 
   const nameOf = useMemo(() => {
