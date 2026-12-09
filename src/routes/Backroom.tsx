@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom'
 import { PositionSearch } from '../components/PositionSearch'
 import { btn, iconBtn, inputCls, Panel } from '../components/ui'
 import { useCommittee } from '../hooks/useCommittee'
-import { useStaffName } from '../hooks/useStaffName'
+import { useActor } from '../hooks/useActor'
 import {
   addItem,
   addNote,
@@ -41,26 +41,6 @@ function useNow(ms = 15_000) {
 }
 
 const minutes = (ms: number) => `${Math.max(0, Math.floor(ms / 60_000))}m`
-
-function NameGate({ onSave }: { onSave: (name: string) => void }) {
-  const [value, setValue] = useState('')
-  return (
-    <form
-      className="mx-auto mt-10 flex max-w-sm flex-col gap-2"
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (value.trim()) onSave(value)
-      }}
-    >
-      <label className="flex flex-col text-sm">
-        Your name
-        <span className="text-xs text-zinc-500">Shown on every note and change you make on this device.</span>
-        <input value={value} onChange={(e) => setValue(e.target.value)} className={inputCls} autoFocus />
-      </label>
-      <button className={btn}>Continue</button>
-    </form>
-  )
-}
 
 function LogForm({
   kind,
@@ -272,14 +252,13 @@ function ItemDetail({
 export function Backroom() {
   const { committeeId = 'demo' } = useParams()
   const { state, update, nameOf } = useCommittee(committeeId)
-  const [me, setMe] = useStaffName()
+  const actor = useActor()
+  const me = actor.name
   const [openId, setOpenId] = useState<string | null>(null)
   const now = useNow()
   const stages = stagesFor(state.kind)
   const apply = (fn: (items: PipelineItem[]) => PipelineItem[]) =>
     update((s) => ({ ...s, pipeline: fn(s.pipeline) }))
-
-  if (!me) return <NameGate onSave={setMe} />
 
   const open = state.pipeline.find((i) => i.id === openId) ?? null
   const stale = state.pipeline.filter((i) => isStale(i, stages, now)).length
@@ -301,10 +280,6 @@ export function Backroom() {
         </label>
         <span>Waiting {waitingCount(state.pipeline, stages)}</span>
         {stale > 0 && <span className="font-medium text-red-600">{stale} over 10 minutes</span>}
-        <span className="ml-auto text-zinc-500">
-          Signed in as {me}{' '}
-          <button className="underline" onClick={() => setMe('')}>change</button>
-        </span>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1fr_380px]">

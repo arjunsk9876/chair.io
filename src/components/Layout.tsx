@@ -1,5 +1,11 @@
-import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useParams } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { NavLink, Outlet, useLocation, useParams } from 'react-router-dom'
+import { ActorContext, windowSource } from '../hooks/useActor'
+import { useCommittee } from '../hooks/useCommittee'
+import { useStaffName } from '../hooks/useStaffName'
+import type { Actor, Role } from '../lib/feed'
+import { ActivityFeed } from './ActivityFeed'
+import { NameGate } from './NameGate'
 import { onPendingChange, pendingCount } from '../lib/outbox'
 
 function SaveIndicator() {
@@ -38,11 +44,20 @@ const tabs = [
   { to: 'backroom', label: 'Backroom' },
 ]
 
+const roles: Role[] = ['chair', 'tech', 'backroom', 'helper']
+
 export function CommitteeLayout() {
-  const { committeeId } = useParams()
+  const { committeeId = 'demo' } = useParams()
+  const { pathname } = useLocation()
+  const [name, setName] = useStaffName()
+  const { state, update } = useCommittee(committeeId)
+  const segment = pathname.split('/').filter(Boolean).pop() as Role
+  const role: Role = roles.includes(segment) ? segment : 'chair'
+  const actor = useMemo<Actor>(() => ({ name, role, source: windowSource() }), [name, role])
+
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="flex items-center gap-4 border-b border-zinc-200 px-4 py-2 dark:border-zinc-800">
+      <header className="sticky top-0 z-10 flex h-12 items-center gap-4 border-b border-zinc-200 bg-white px-4 dark:border-zinc-800 dark:bg-zinc-950">
         <NavLink to="/" className="font-semibold">
           chair.io
         </NavLink>
@@ -60,12 +75,27 @@ export function CommitteeLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-3">
+          {name && (
+            <span className="text-xs text-zinc-500">
+              {name}{' '}
+              <button className="underline" onClick={() => setName('')}>
+                change
+              </button>
+            </span>
+          )}
           <SaveIndicator />
+          {name && <ActivityFeed actor={actor} feed={state.feed} update={update} />}
         </div>
       </header>
       <main className="flex-1 p-4">
-        <Outlet />
+        {name ? (
+          <ActorContext.Provider value={actor}>
+            <Outlet />
+          </ActorContext.Provider>
+        ) : (
+          <NameGate onSave={setName} />
+        )}
       </main>
     </div>
   )
