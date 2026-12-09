@@ -33,6 +33,7 @@ function SaveIndicator() {
 }
 
 const tabs = [
+  { to: 'roster', label: 'Members' },
   { to: 'chair', label: 'Chair' },
   { to: 'tech', label: 'Tech' },
   { to: 'backroom', label: 'Backroom' },

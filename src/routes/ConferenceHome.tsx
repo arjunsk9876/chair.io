@@ -31,6 +31,7 @@ export function ConferenceHome() {
               <div className="text-xs text-zinc-500">{c.type}</div>
             </div>
             <div className="flex gap-3 text-sm">
+              <Link className="underline" to={`/c/${c.id}/roster`}>Members</Link>
               <Link className="underline" to={`/c/${c.id}/chair`}>Chair</Link>
               <Link className="underline" to={`/c/${c.id}/tech`}>Tech</Link>
               <Link className="underline" to={`/c/${c.id}/backroom`}>Backroom</Link>
