@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { PositionSearch } from '../../components/PositionSearch'
 import { inputCls } from '../../components/ui'
 import { countPoi, type CommitteeState } from '../../lib/committeeState'
+import { forPosition, markReviewed } from '../../lib/observations'
+import { ObservationList } from './ObservationsPanel'
 import { active, type Position } from '../../lib/roster'
 import type { AttendanceStatus } from '../../lib/types'
 
@@ -184,6 +186,17 @@ export function FeedbackGrid({ committeeId, state, update, onOpenRoster }: Props
                 className={inputCls}
               />
             </label>
+            {forPosition(state.observations, open.id).length > 0 && (
+              <div className="mt-3">
+                <div className="mb-1 text-xs font-semibold text-zinc-500">Helper observations</div>
+                <ObservationList
+                  items={forPosition(state.observations, open.id)}
+                  nameOf={() => open.name}
+                  showPosition={false}
+                  onToggle={(id, reviewed) => update((s) => ({ ...s, observations: markReviewed(s.observations, id, reviewed) }))}
+                />
+              </div>
+            )}
           </div>
         )}
 

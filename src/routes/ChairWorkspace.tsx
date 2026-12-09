@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useCommittee } from '../hooks/useCommittee'
+import { unreviewed } from '../lib/observations'
 import { active } from '../lib/roster'
 import { AwardsPanel } from './chair/AwardsPanel'
 import { BackroomNotes } from './chair/BackroomNotes'
 import { FeedbackGrid } from './chair/FeedbackGrid'
+import { ObservationsPanel } from './chair/ObservationsPanel'
 import { RosterPanel } from './chair/RosterPanel'
 
-type View = 'feedback' | 'roster' | 'backroom' | 'awards'
+type View = 'feedback' | 'observations' | 'roster' | 'backroom' | 'awards'
 
 /** Chairs' private workspace: feedback, roster and attendance, backroom records and awards. */
 export function ChairWorkspace() {
@@ -15,8 +17,10 @@ export function ChairWorkspace() {
   const { state, update, nameOf } = useCommittee(committeeId)
   const [view, setView] = useState<View>(() => (active(state.positions).length ? 'feedback' : 'roster'))
 
+  const newObs = unreviewed(state.observations).length
   const views: { id: View; label: string }[] = [
     { id: 'feedback', label: 'Feedback' },
+    { id: 'observations', label: `Observations${newObs ? ` (${newObs} new)` : ''}` },
     { id: 'roster', label: 'Roster and attendance' },
     { id: 'backroom', label: state.kind === 'crisis' ? 'Crisis notes' : 'Papers' },
     { id: 'awards', label: 'Awards' },
@@ -40,6 +44,7 @@ export function ChairWorkspace() {
       {view === 'feedback' && (
         <FeedbackGrid committeeId={committeeId} state={state} update={update} onOpenRoster={() => setView('roster')} />
       )}
+      {view === 'observations' && <ObservationsPanel state={state} update={update} nameOf={nameOf} />}
       {view === 'roster' && <RosterPanel state={state} update={update} />}
       {view === 'backroom' && <BackroomNotes state={state} nameOf={nameOf} />}
       {view === 'awards' && <AwardsPanel state={state} update={update} />}

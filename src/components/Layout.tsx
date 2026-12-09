@@ -62,6 +62,7 @@ export function CommitteeLayout() {
           chair.io
         </NavLink>
         <span className="text-sm text-zinc-500">{committeeId}</span>
+        {role !== 'helper' && (
         <nav className="flex gap-1">
           {tabs.map((t) => (
             <NavLink
@@ -75,6 +76,7 @@ export function CommitteeLayout() {
             </NavLink>
           ))}
         </nav>
+        )}
         <div className="ml-auto flex items-center gap-3">
           {name && (
             <span className="text-xs text-zinc-500">

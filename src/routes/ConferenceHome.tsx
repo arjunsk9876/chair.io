@@ -34,6 +34,7 @@ export function ConferenceHome() {
               <Link className="underline" to={`/c/${c.id}/chair`}>Chair</Link>
               <Link className="underline" to={`/c/${c.id}/tech`}>Tech</Link>
               <Link className="underline" to={`/c/${c.id}/backroom`}>Backroom</Link>
+              <Link className="underline" to={`/c/${c.id}/helper`}>Helper</Link>
             </div>
           </li>
         ))}

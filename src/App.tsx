@@ -3,6 +3,7 @@ import { CommitteeLayout } from './components/Layout'
 import { Backroom } from './routes/Backroom'
 import { ChairWorkspace } from './routes/ChairWorkspace'
 import { ConferenceHome } from './routes/ConferenceHome'
+import { HelperPage } from './routes/HelperPage'
 import { ProjectorPage } from './routes/ProjectorPage'
 import { TechWorkspace } from './routes/TechWorkspace'
 
@@ -17,6 +18,7 @@ export default function App() {
           <Route path="chair" element={<ChairWorkspace />} />
           <Route path="tech" element={<TechWorkspace />} />
           <Route path="backroom" element={<Backroom />} />
+          <Route path="helper" element={<HelperPage />} />
         </Route>
       </Routes>
     </BrowserRouter>
