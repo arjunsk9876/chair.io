@@ -75,7 +75,7 @@ function ClockControls({ committeeId }: { committeeId: string }) {
           />
         </label>
         <NumberField label="Speaker sec" value={speakerSec} onChange={setSpeakerSec} />
-        <button className={btn}>Set</button>
+        <button className={btn}>Set speaker</button>
       </form>
     </Panel>
   )
