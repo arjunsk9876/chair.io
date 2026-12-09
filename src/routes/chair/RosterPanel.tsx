@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { startNewSession, type CommitteeState } from '../../lib/committeeState'
+import { useActor } from '../../hooks/useActor'
+import { startNewSession, withFeed, type CommitteeState } from '../../lib/committeeState'
 import {
   active,
   addPositions,
@@ -28,6 +29,7 @@ interface Props {
 
 /** Chairs add the committee's positions and delegates and take attendance. */
 export function RosterPanel({ state, update }: Props) {
+  const actor = useActor()
   const [name, setName] = useState('')
   const [delegate, setDelegate] = useState('')
   const [paste, setPaste] = useState('')
@@ -39,7 +41,11 @@ export function RosterPanel({ state, update }: Props) {
 
   const add = (entries: { name: string; delegate?: string }[]) => {
     const r = addPositions(state.positions, entries)
-    update((s) => ({ ...s, positions: addPositions(s.positions, entries).positions }))
+    update((s) =>
+      r.added.length
+        ? withFeed({ ...s, positions: addPositions(s.positions, entries).positions }, actor, 'roster', `Added to roster: ${r.added.join(', ')}`)
+        : s,
+    )
     setMessage(
       `Added ${r.added.length}` + (r.duplicates.length ? ` · skipped duplicates: ${r.duplicates.join(', ')}` : ''),
     )
@@ -124,7 +130,7 @@ export function RosterPanel({ state, update }: Props) {
             className={`${btn} ml-auto`}
             onClick={() => {
               if (confirm('Start a new session? Attendance and speech counts reset. The roster and the speakers list stay.'))
-                update(startNewSession)
+                update((s) => withFeed(startNewSession(s), actor, 'roster', 'Started a new session'))
             }}
           >
             New session

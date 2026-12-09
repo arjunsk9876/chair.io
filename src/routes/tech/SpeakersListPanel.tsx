@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { PositionSearch } from '../../components/PositionSearch'
 import { btn, iconBtn, NumberField, Panel } from '../../components/ui'
-import { countSpeech, type CommitteeState } from '../../lib/committeeState'
+import { useActor } from '../../hooks/useActor'
+import { countSpeech, withFeed, type CommitteeState } from '../../lib/committeeState'
 import { gslAdd, gslCallNext, gslMove, gslMoveToTop, gslRemove } from '../../lib/speakers'
 
 interface Props {
@@ -14,12 +15,16 @@ interface Props {
 
 /** General speakers list. Separate from caucuses so it resumes after one, or next session. */
 export function SpeakersListPanel({ state, update, nameOf, showSpeaker }: Props) {
+  const actor = useActor()
   const [speakerSec, setSpeakerSec] = useState(60)
   const { queue, current } = state.gsl
 
   const callNext = () => {
     const { list, finished } = gslCallNext(state.gsl)
-    update((s) => ({ ...countSpeech(s, finished), gsl: list }))
+    update((s) => {
+      const next = { ...countSpeech(s, finished), gsl: list }
+      return list.current ? withFeed(next, actor, 'floor', `Speakers list: ${nameOf(list.current)}`) : next
+    })
     showSpeaker(nameOf(list.current), speakerSec)
   }
 

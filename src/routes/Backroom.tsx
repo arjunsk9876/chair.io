@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { PositionSearch } from '../components/PositionSearch'
 import { btn, iconBtn, inputCls, Panel } from '../components/ui'
 import { useCommittee } from '../hooks/useCommittee'
+import { withFeed } from '../lib/committeeState'
 import { useActor } from '../hooks/useActor'
 import {
   addItem,
@@ -133,7 +134,8 @@ function ItemDetail({
   stages: Stage[]
   me: string
   nameOf: (id: string | null) => string | null
-  apply: (fn: (items: PipelineItem[]) => PipelineItem[]) => void
+  /** Applies a change; `feed` text, if given, goes to the activity feed. */
+  apply: (fn: (items: PipelineItem[]) => PipelineItem[], feed?: string) => void
   onClose: () => void
 }) {
   const [note, setNote] = useState('')
@@ -159,20 +161,20 @@ function ItemDetail({
       <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
         <span>Owner: {item.owner ?? 'nobody'}</span>
         {item.owner === me ? (
-          <button className={btn} onClick={() => apply((items) => releaseClaim(items, item.id, me))}>Unclaim</button>
+          <button className={btn} onClick={() => apply((items) => releaseClaim(items, item.id, me), `Unclaimed: ${item.title}`)}>Unclaim</button>
         ) : (
-          <button className={btn} onClick={() => apply((items) => claimItem(items, item.id, me))}>Claim</button>
+          <button className={btn} onClick={() => apply((items) => claimItem(items, item.id, me), `Claimed: ${item.title}`)}>Claim</button>
         )}
       </div>
 
       <div className="mt-3 flex flex-wrap items-end gap-2">
         {prev && (
-          <button className={btn} onClick={() => apply((items) => moveItem(items, item.id, prev, me))}>
+          <button className={btn} onClick={() => apply((items) => moveItem(items, item.id, prev, me), `${item.title} → ${prev.label}`)}>
             ← {prev.label}
           </button>
         )}
         {next && (
-          <button className={btn} onClick={() => apply((items) => moveItem(items, item.id, next, me))}>
+          <button className={btn} onClick={() => apply((items) => moveItem(items, item.id, next, me), `${item.title} → ${next.label}`)}>
             {next.label} →
           </button>
         )}
@@ -182,7 +184,7 @@ function ItemDetail({
             value={item.stage}
             onChange={(e) => {
               const s = stages.find((x) => x.id === e.target.value)
-              if (s) apply((items) => moveItem(items, item.id, s, me))
+              if (s) apply((items) => moveItem(items, item.id, s, me), `${item.title} → ${s.label}`)
             }}
             className={inputCls}
           >
@@ -196,7 +198,10 @@ function ItemDetail({
             Decision
             <select
               value={item.decision}
-              onChange={(e) => apply((items) => decideItem(items, item.id, e.target.value as Decision, me))}
+              onChange={(e) => {
+                const d = e.target.value as Decision
+                apply((items) => decideItem(items, item.id, d, me), `${item.title}: ${labelForDecision(d)}`)
+              }}
               className={inputCls}
             >
               {(['pending', 'accepted', 'partially_accepted', 'declined'] as Decision[]).map((d) => (
@@ -257,8 +262,12 @@ export function Backroom() {
   const [openId, setOpenId] = useState<string | null>(null)
   const now = useNow()
   const stages = stagesFor(state.kind)
-  const apply = (fn: (items: PipelineItem[]) => PipelineItem[]) =>
-    update((s) => ({ ...s, pipeline: fn(s.pipeline) }))
+  const apply = (fn: (items: PipelineItem[]) => PipelineItem[], feed?: string) =>
+    update((s) => {
+      const next = { ...s, pipeline: fn(s.pipeline) }
+      // Crisis notes stay backroom-only; GA papers are visible to all staff.
+      return feed ? withFeed(next, actor, 'pipeline', feed, s.kind === 'crisis') : next
+    })
 
   const open = state.pipeline.find((i) => i.id === openId) ?? null
   const stale = state.pipeline.filter((i) => isStale(i, stages, now)).length
@@ -334,7 +343,7 @@ export function Backroom() {
           <LogForm
             kind={state.kind}
             positions={state.positions}
-            onLog={(n) => apply((items) => addItem(items, n, me))}
+            onLog={(n) => apply((items) => addItem(items, n, me), `Logged ${n.type.toLowerCase()}: ${n.title}`)}
           />
         </div>
       </div>

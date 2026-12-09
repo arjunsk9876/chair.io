@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { PositionSearch } from '../../components/PositionSearch'
 import { btn, iconBtn, inputCls, NumberField, Panel } from '../../components/ui'
 import { motionSummary, speakerSlots } from '../../lib/caucus'
-import type { CommitteeState } from '../../lib/committeeState'
+import { useActor } from '../../hooks/useActor'
+import { withFeed, type CommitteeState } from '../../lib/committeeState'
 import {
   addMotion,
   clearSettled,
@@ -36,7 +37,10 @@ const kindLabel: Record<MotionKind, string> = {
   other: 'Other',
 }
 
-function describe(m: FloorMotion, nameOf: Props['nameOf']) {
+function describe(
+  m: Pick<FloorMotion, 'proposerId' | 'kind' | 'durationSec' | 'speakerSec' | 'label'>,
+  nameOf: Props['nameOf'],
+) {
   const base = motionSummary(nameOf(m.proposerId) ?? 'Chair', kindLabel[m.kind], m.durationSec, m.speakerSec)
   return m.label ? `${base} · ${m.label}` : base
 }
@@ -178,6 +182,7 @@ function TallyForm({
 }
 
 export function MotionsPanel({ state, update, nameOf, attendanceVoting, showSpeaker }: Props) {
+  const actor = useActor()
   const [voting, setVoting] = useState<string | null>(null)
   const [correcting, setCorrecting] = useState<string | null>(null)
   const queue = pending(state.motions)
@@ -187,16 +192,21 @@ export function MotionsPanel({ state, update, nameOf, attendanceVoting, showSpea
   const startBusiness = (m: FloorMotion) => {
     if (m.kind === 'moderated' && m.durationSec && m.speakerSec) {
       const title = m.label || motionSummary(nameOf(m.proposerId) ?? 'Chair', 'Moderated', m.durationSec, m.speakerSec)
-      update((s) => ({ ...s, caucus: newCaucus(m.id, title, m.durationSec!, m.speakerSec!) }))
+      update((s) =>
+        withFeed({ ...s, caucus: newCaucus(m.id, title, m.durationSec!, m.speakerSec!) }, actor, 'floor', `Opened moderated caucus: ${title}`),
+      )
       showSpeaker(null, m.speakerSec)
     } else if (m.kind === 'unmoderated' && m.durationSec) {
+      update((s) => withFeed(s, actor, 'floor', `Unmoderated caucus: ${m.durationSec! / 60} min`))
       showSpeaker('Unmoderated caucus', m.durationSec)
     }
   }
 
   const vote = (id: string, t: Tally) => {
     const r = recordVote(state.motions, id, t)
-    update((s) => ({ ...s, motions: r.motions }))
+    const m = state.motions.find((x) => x.id === id)
+    const text = `${r.passed ? 'Passed' : 'Failed'} ${t.votesFor}–${t.against}–${t.abstain}: ${m ? describe(m, nameOf) : 'motion'}`
+    update((s) => withFeed({ ...s, motions: r.motions }, actor, 'floor', text))
     setVoting(null)
     if (r.passed) startBusiness(r.passed)
   }
@@ -221,7 +231,9 @@ export function MotionsPanel({ state, update, nameOf, attendanceVoting, showSpea
     >
       <MotionForm
         positions={state.positions}
-        onAdd={(m) => update((s) => ({ ...s, motions: addMotion(s.motions, m) }))}
+        onAdd={(m) =>
+          update((s) => withFeed({ ...s, motions: addMotion(s.motions, m) }, actor, 'floor', `Motion entered: ${describe(m, nameOf)}`))
+        }
       />
 
       <ol className="mt-4 divide-y text-sm dark:divide-zinc-800" aria-label="Motions on the floor">
@@ -275,7 +287,9 @@ export function MotionsPanel({ state, update, nameOf, attendanceVoting, showSpea
                 )}
                 {m.status === 'not_voted' && (
                   <button className={iconBtn}
-                    onClick={() => update((s) => ({ ...s, motions: returnToFloor(s.motions, m.id) }))}>
+                    onClick={() =>
+                      update((s) => withFeed({ ...s, motions: returnToFloor(s.motions, m.id) }, actor, 'floor', `Returned to floor: ${describe(m, nameOf)}`))
+                    }>
                     Return to floor
                   </button>
                 )}
@@ -288,7 +302,9 @@ export function MotionsPanel({ state, update, nameOf, attendanceVoting, showSpea
                   onSubmit={(t) => {
                     const wasPassed = m.status === 'passed'
                     const next = correctVote(state.motions, m.id, t)
-                    update((s) => ({ ...s, motions: next }))
+                    update((s) =>
+                      withFeed({ ...s, motions: next }, actor, 'floor', `Corrected tally to ${t.votesFor}–${t.against}–${t.abstain}: ${describe(m, nameOf)}`),
+                    )
                     setCorrecting(null)
                     const now = next.find((x) => x.id === m.id)
                     if (!wasPassed && now?.status === 'passed') startBusiness(now)

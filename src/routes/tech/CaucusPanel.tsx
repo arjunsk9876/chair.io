@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { PositionSearch } from '../../components/PositionSearch'
 import { btn, iconBtn, inputCls, NumberField, Panel } from '../../components/ui'
 import { speakerSlots } from '../../lib/caucus'
-import { countSpeech, type CommitteeState } from '../../lib/committeeState'
+import { useActor } from '../../hooks/useActor'
+import { countSpeech, withFeed, type CommitteeState } from '../../lib/committeeState'
 import {
   caucusAdd,
   caucusCallNext,
@@ -71,6 +72,7 @@ function OpenCaucusForm({ onOpen }: { onOpen: (title: string, totalSec: number, 
 }
 
 export function CaucusPanel({ state, update, nameOf, showSpeaker }: Props) {
+  const actor = useActor()
   const [error, setError] = useState<string | null>(null)
   const [extendSec, setExtendSec] = useState(60)
   const c = state.caucus
@@ -80,7 +82,9 @@ export function CaucusPanel({ state, update, nameOf, showSpeaker }: Props) {
       <Panel title="Moderated caucus">
         <OpenCaucusForm
           onOpen={(title, totalSec, speakerSec) =>
-            update((s) => ({ ...s, caucus: newCaucus(crypto.randomUUID(), title, totalSec, speakerSec) }))
+            update((s) =>
+              withFeed({ ...s, caucus: newCaucus(crypto.randomUUID(), title, totalSec, speakerSec) }, actor, 'floor', `Opened moderated caucus: ${title}`),
+            )
           }
         />
       </Panel>
@@ -89,7 +93,10 @@ export function CaucusPanel({ state, update, nameOf, showSpeaker }: Props) {
 
   const callNext = () => {
     const r = caucusCallNext(c)
-    update((s) => ({ ...countSpeech(s, r.finished), caucus: r.caucus }))
+    update((s) => {
+      const next = { ...countSpeech(s, r.finished), caucus: r.caucus }
+      return r.next ? withFeed(next, actor, 'floor', `Caucus speaker: ${nameOf(r.next)}`) : withFeed(next, actor, 'floor', `Caucus speakers list complete: ${c.title}`)
+    })
     showSpeaker(nameOf(r.next), c.speakerSec)
   }
 
@@ -104,7 +111,7 @@ export function CaucusPanel({ state, update, nameOf, showSpeaker }: Props) {
         <button
           className={btn}
           onClick={() => {
-            if (confirm('Close this caucus?')) update((s) => ({ ...s, caucus: null }))
+            if (confirm('Close this caucus?')) update((s) => withFeed({ ...s, caucus: null }, actor, 'floor', `Closed caucus: ${c.title}`))
           }}
         >
           Close
@@ -183,7 +190,9 @@ export function CaucusPanel({ state, update, nameOf, showSpeaker }: Props) {
         className="mt-4 flex items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault()
-          update((s) => (s.caucus ? { ...s, caucus: caucusExtend(s.caucus, extendSec) } : s))
+          update((s) =>
+            s.caucus ? withFeed({ ...s, caucus: caucusExtend(s.caucus, extendSec) }, actor, 'floor', `Extended caucus by ${extendSec}s: ${c.title}`) : s,
+          )
         }}
       >
         <NumberField label="Extend by sec" value={extendSec} onChange={setExtendSec} />
