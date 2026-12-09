@@ -101,6 +101,10 @@ export function loadCommittee(committeeId: string): CommitteeState {
   }
 }
 
+export function saveCommittee(committeeId: string, state: CommitteeState) {
+  localStorage.setItem(key(committeeId), JSON.stringify(state))
+}
+
 export function openCommitteeChannel(committeeId: string, onState: (s: CommitteeState) => void) {
   const ch = new BroadcastChannel(key(committeeId))
   ch.onmessage = (e: MessageEvent<CommitteeState>) => onState(e.data)
