@@ -57,10 +57,10 @@ test('speakers list and caucus drive the projector and count speeches', async ({
   await expect(projector.getByText('1:00')).toBeVisible()
 
   // Moderated caucus: 1 minute at 30 seconds = 2 slots
-  await tech.getByLabel('Topic').fill('Climate finance')
-  await tech.getByLabel('Total minutes').fill('1')
-  await tech.getByLabel('Speaker seconds').fill('30')
-  await tech.getByRole('button', { name: 'Open caucus' }).click()
+  await caucus.getByLabel('Topic').fill('Climate finance')
+  await caucus.getByLabel('Total minutes').fill('1')
+  await caucus.getByLabel('Speaker seconds').fill('30')
+  await caucus.getByRole('button', { name: 'Open caucus' }).click()
   await expect(tech.getByText('0 of 2 slots used')).toBeVisible()
 
   const addCaucus = tech.getByLabel('Add to caucus')
