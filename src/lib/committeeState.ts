@@ -13,6 +13,25 @@ import type { AgendaBlock, TimelineEvent } from './timeline'
 import { emptySpeakersList } from './speakers'
 import type { AttendanceStatus } from './types'
 
+export interface ScoreCell {
+  score: number | null
+  note: string
+}
+
+export const cellKey = (positionId: string, activity: string) => `${positionId}::${activity}`
+
+/** Two people changed the same item; the server kept one and stored the other here. */
+export interface SyncConflict {
+  id: string
+  collection: string
+  item_id: string
+  kept: unknown
+  kept_by: string
+  other: unknown
+  other_by: string
+  at: number
+}
+
 export interface CommitteeState {
   kind: CommitteeKind
   positions: Position[]
@@ -34,6 +53,12 @@ export interface CommitteeState {
   delegateNotes: Record<string, string>
   /** Helper observations awaiting chair review. */
   observations: Observation[]
+  /** Feedback grid: score and note per `${positionId}::${activity}`. Blank score is null, not 0. */
+  scores: Record<string, ScoreCell>
+  /** Scoring columns chairs added besides caucuses. */
+  columns: string[]
+  /** Unresolved edit conflicts (chairs only). */
+  conflicts: SyncConflict[]
   /** Chairs record award decisions however they choose. No ranking. */
   awards: { text: string; by: string; at: number } | null
   /** Speech count per position for the session (GSL calls and caucus speeches). */
@@ -58,6 +83,9 @@ export const emptyCommitteeState = (): CommitteeState => ({
   pois: {},
   delegateNotes: {},
   observations: [],
+  scores: {},
+  columns: ['General debate'],
+  conflicts: [],
   awards: null,
   speeches: {},
   updated_at: 0,

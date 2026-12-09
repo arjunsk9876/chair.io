@@ -42,7 +42,7 @@ export function ChairWorkspace() {
         ))}
       </div>
       {view === 'feedback' && (
-        <FeedbackGrid committeeId={committeeId} state={state} update={update} onOpenRoster={() => setView('roster')} />
+        <FeedbackGrid state={state} update={update} onOpenRoster={() => setView('roster')} />
       )}
       {view === 'observations' && <ObservationsPanel state={state} update={update} nameOf={nameOf} />}
       {view === 'roster' && <RosterPanel state={state} update={update} />}

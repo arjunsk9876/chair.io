@@ -1,17 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { PositionSearch } from '../../components/PositionSearch'
 import { inputCls } from '../../components/ui'
-import { countPoi, type CommitteeState } from '../../lib/committeeState'
+import { cellKey, countPoi, type CommitteeState, type ScoreCell } from '../../lib/committeeState'
 import { forPosition, markReviewed } from '../../lib/observations'
 import { ObservationList } from './ObservationsPanel'
 import { active, type Position } from '../../lib/roster'
 import type { AttendanceStatus } from '../../lib/types'
-
-// TODO(milestone 4): scores to Supabase with authorship; individual and shared modes; helpers.
-
-type Cell = { score: number | null; note: string }
-const cellKey = (positionId: string, activity: string) => `${positionId}::${activity}`
-const scoresKey = (committeeId: string) => `chairio:scores:${committeeId}`
 
 const attendanceShort: Record<AttendanceStatus, string> = {
   present: 'P',
@@ -19,29 +13,16 @@ const attendanceShort: Record<AttendanceStatus, string> = {
   absent: 'A',
 }
 
-function useScores(committeeId: string) {
-  const [cells, setCells] = useState<Record<string, Cell>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(scoresKey(committeeId)) ?? '{}') as Record<string, Cell>
-    } catch {
-      return {}
-    }
-  })
-  useEffect(() => localStorage.setItem(scoresKey(committeeId), JSON.stringify(cells)), [committeeId, cells])
-  return [cells, setCells] as const
-}
-
 interface Props {
-  committeeId: string
   state: CommitteeState
   update: (fn: (s: CommitteeState) => CommitteeState) => void
   onOpenRoster: () => void
 }
 
 /** Scoring and feedback on every position, by activity. */
-export function FeedbackGrid({ committeeId, state, update, onOpenRoster }: Props) {
-  const [cells, setCells] = useScores(committeeId)
-  const [activities, setActivities] = useState<string[]>(['General debate'])
+export function FeedbackGrid({ state, update, onOpenRoster }: Props) {
+  const cells = state.scores
+  const activities = state.columns
   const caucusTitle = state.caucus?.title
   const allActivities = caucusTitle && !activities.includes(caucusTitle) ? [...activities, caucusTitle] : activities
   const [current, setCurrent] = useState(allActivities[allActivities.length - 1])
@@ -62,10 +43,10 @@ export function FeedbackGrid({ committeeId, state, update, onOpenRoster }: Props
   }
 
   const cell = open ? (cells[cellKey(open.id, current)] ?? { score: null, note: '' }) : null
-  const updateCell = (patch: Partial<Cell>) => {
+  const updateCell = (patch: Partial<ScoreCell>) => {
     if (!open) return
     const k = cellKey(open.id, current)
-    setCells((c) => ({ ...c, [k]: { ...(c[k] ?? { score: null, note: '' }), ...patch } }))
+    update((s) => ({ ...s, scores: { ...s.scores, [k]: { ...(s.scores[k] ?? { score: null, note: '' }), ...patch } } }))
   }
 
   if (members.length === 0) {
@@ -206,7 +187,7 @@ export function FeedbackGrid({ committeeId, state, update, onOpenRoster }: Props
             e.preventDefault()
             const name = newActivity.trim()
             if (!name || allActivities.includes(name)) return
-            setActivities((a) => [...a, name])
+            update((s) => ({ ...s, columns: [...s.columns, name] }))
             setCurrent(name)
             setNewActivity('')
           }}
