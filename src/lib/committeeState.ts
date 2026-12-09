@@ -2,6 +2,7 @@
 // Saved to localStorage and mirrored over BroadcastChannel, same as the clock.
 // TODO(milestone 2): mirror to Supabase through the outbox for multi-device rooms.
 
+import { appendFeed, makeEntry, type Actor, type FeedEntry, type FeedKind } from './feed'
 import type { FloorMotion } from './motions'
 import type { CommitteeKind, PipelineItem } from './pipeline'
 import type { Position } from './roster'
@@ -17,6 +18,7 @@ export interface CommitteeState {
   caucus: Caucus | null
   motions: FloorMotion[]
   pipeline: PipelineItem[]
+  feed: FeedEntry[]
   /** Speech count per position for the session (GSL calls and caucus speeches). */
   speeches: Record<string, number>
   updated_at: number
@@ -30,6 +32,7 @@ export const emptyCommitteeState = (): CommitteeState => ({
   caucus: null,
   motions: [],
   pipeline: [],
+  feed: [],
   speeches: {},
   updated_at: 0,
 })
@@ -38,6 +41,17 @@ export function countSpeech(state: CommitteeState, positionId: string | null, de
   if (!positionId) return state
   const n = Math.max(0, (state.speeches[positionId] ?? 0) + delta)
   return { ...state, speeches: { ...state.speeches, [positionId]: n } }
+}
+
+/** Adds one activity feed entry for a saved action. */
+export function withFeed(
+  state: CommitteeState,
+  actor: Actor,
+  kind: FeedKind,
+  text: string,
+  restricted = false,
+): CommitteeState {
+  return { ...state, feed: appendFeed(state.feed, makeEntry(actor, kind, text, { restricted })) }
 }
 
 /** New session: fresh attendance and speech counts; roster and speakers list carry forward. */
