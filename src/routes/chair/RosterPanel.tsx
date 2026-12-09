@@ -1,7 +1,5 @@
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { useCommittee } from '../hooks/useCommittee'
-import { startNewSession } from '../lib/committeeState'
+import { startNewSession, type CommitteeState } from '../../lib/committeeState'
 import {
   active,
   addPositions,
@@ -10,8 +8,8 @@ import {
   setRemoved,
   updatePosition,
   type Position,
-} from '../lib/roster'
-import type { AttendanceStatus } from '../lib/types'
+} from '../../lib/roster'
+import type { AttendanceStatus } from '../../lib/types'
 
 const input =
   'mt-1 rounded border px-2 py-1 text-base text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100'
@@ -23,9 +21,13 @@ const statuses: { id: AttendanceStatus; label: string; short: string }[] = [
   { id: 'absent', label: 'Absent', short: 'A' },
 ]
 
-export function RosterPage() {
-  const { committeeId = 'demo' } = useParams()
-  const { state, update } = useCommittee(committeeId)
+interface Props {
+  state: CommitteeState
+  update: (fn: (s: CommitteeState) => CommitteeState) => void
+}
+
+/** Chairs add the committee's positions and delegates and take attendance. */
+export function RosterPanel({ state, update }: Props) {
   const [name, setName] = useState('')
   const [delegate, setDelegate] = useState('')
   const [paste, setPaste] = useState('')
@@ -64,7 +66,7 @@ export function RosterPage() {
             setDelegate('')
           }}
         >
-          <h2 className="text-sm font-semibold">Add a member</h2>
+          <h2 className="text-sm font-semibold">Add a position</h2>
           <label className="flex flex-col text-xs text-zinc-500">
             Position
             <input
@@ -78,7 +80,7 @@ export function RosterPage() {
             Delegate name (optional)
             <input value={delegate} onChange={(e) => setDelegate(e.target.value)} className={input} />
           </label>
-          <button className={btn}>Add member</button>
+          <button className={btn}>Add position</button>
         </form>
 
         <form
@@ -113,7 +115,7 @@ export function RosterPage() {
 
       <section>
         <div className="mb-3 flex flex-wrap items-center gap-4 text-sm">
-          <h2 className="font-semibold">Members ({members.length})</h2>
+          <h2 className="font-semibold">Roster ({members.length})</h2>
           <span>Present {counts.presentTotal}</span>
           <span>Voting {counts.present_and_voting}</span>
           <span>Absent {counts.absent}</span>
@@ -121,7 +123,7 @@ export function RosterPage() {
           <button
             className={`${btn} ml-auto`}
             onClick={() => {
-              if (confirm('Start a new session? Attendance and speech counts reset. Members and the speakers list stay.'))
+              if (confirm('Start a new session? Attendance and speech counts reset. The roster and the speakers list stay.'))
                 update(startNewSession)
             }}
           >
@@ -145,7 +147,7 @@ export function RosterPage() {
         )}
 
         {members.length === 0 ? (
-          <p className="text-sm text-zinc-500">No members yet. Add them on the left.</p>
+          <p className="text-sm text-zinc-500">No one on the roster yet. Add positions on the left.</p>
         ) : (
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-zinc-500">

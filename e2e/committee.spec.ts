@@ -3,7 +3,8 @@ import { expect, test, type Page } from '@playwright/test'
 const committee = 'e2e-members'
 
 async function addMembers(page: Page) {
-  await page.goto(`/c/${committee}/roster`)
+  await page.goto(`/c/${committee}/chair`)
+  await page.getByRole('tab', { name: 'Roster and attendance' }).click()
   await page
     .getByLabel(/One per line/)
     .fill('Brazil\tAna Silva\nJapan\tKenji Sato\nKenya\nMinister of Defence, Sam Lee\nbrazil')
@@ -12,12 +13,12 @@ async function addMembers(page: Page) {
   await expect(page.getByText(/^Added 4/)).toContainText('skipped duplicates: brazil')
 }
 
-test('chairs add members, take attendance and undo a removal', async ({ page }) => {
+test('chairs add the roster, take attendance and undo a removal', async ({ page }) => {
   await addMembers(page)
 
   await page.getByLabel('Position', { exact: true }).fill('Chile')
-  await page.getByRole('button', { name: 'Add member' }).click()
-  await expect(page.getByRole('heading', { name: 'Members (5)' })).toBeVisible()
+  await page.getByRole('button', { name: 'Add position' }).click()
+  await expect(page.getByRole('heading', { name: 'Roster (5)' })).toBeVisible()
 
   await page.getByRole('group', { name: 'Attendance for Brazil' }).getByRole('button', { name: 'Present and voting' }).click()
   await page.getByRole('group', { name: 'Attendance for Japan' }).getByRole('button', { name: 'Present and voting' }).click()
@@ -25,9 +26,9 @@ test('chairs add members, take attendance and undo a removal', async ({ page }) 
   await expect(page.getByText('Voting 2')).toBeVisible()
 
   await page.getByRole('button', { name: 'Remove Chile' }).click()
-  await expect(page.getByRole('heading', { name: 'Members (4)' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Roster (4)' })).toBeVisible()
   await page.getByRole('button', { name: 'Undo' }).click()
-  await expect(page.getByRole('heading', { name: 'Members (5)' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Roster (5)' })).toBeVisible()
 
   // Tally starts from present and voting.
   await page.goto(`/c/${committee}/tech`)
@@ -99,7 +100,7 @@ test('speakers list and caucus drive the projector and count speeches', async ({
 
 test('chair search opens a member and keeps blank distinct from zero', async ({ page }) => {
   await addMembers(page)
-  await page.goto(`/c/${committee}/chair`)
+  await page.getByRole('tab', { name: 'Feedback' }).click()
   await page.getByLabel('Find delegation').fill('Bra')
   await page.keyboard.press('Enter')
   await expect(page.getByLabel('Note')).toBeFocused()

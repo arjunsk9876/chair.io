@@ -59,7 +59,7 @@ function ClockPanel({
 }
 
 function TallyCalculator({ attendanceVoting }: { attendanceVoting: number }) {
-  // Starts from present-and-voting on the Members page; the operator can override.
+  // Starts from present-and-voting in the chair roster; the operator can override.
   const [override, setOverride] = useState<number | null>(null)
   const [abstain, setAbstain] = useState(0)
   const present = override ?? attendanceVoting

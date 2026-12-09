@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { PositionSearch } from '../components/PositionSearch'
-import { inputCls } from '../components/ui'
-import { useCommittee } from '../hooks/useCommittee'
-import { active, type Position } from '../lib/roster'
-import type { AttendanceStatus } from '../lib/types'
+import { PositionSearch } from '../../components/PositionSearch'
+import { inputCls } from '../../components/ui'
+import type { CommitteeState } from '../../lib/committeeState'
+import { active, type Position } from '../../lib/roster'
+import type { AttendanceStatus } from '../../lib/types'
 
 // TODO(milestone 4): scores to Supabase with authorship; individual and shared modes; helpers.
 
@@ -30,9 +29,14 @@ function useScores(committeeId: string) {
   return [cells, setCells] as const
 }
 
-export function ChairDashboard() {
-  const { committeeId = 'demo' } = useParams()
-  const { state } = useCommittee(committeeId)
+interface Props {
+  committeeId: string
+  state: CommitteeState
+  onOpenRoster: () => void
+}
+
+/** Scoring and feedback on every position, by activity. */
+export function FeedbackGrid({ committeeId, state, onOpenRoster }: Props) {
   const [cells, setCells] = useScores(committeeId)
   const [activities, setActivities] = useState<string[]>(['General debate'])
   const caucusTitle = state.caucus?.title
@@ -64,10 +68,10 @@ export function ChairDashboard() {
   if (members.length === 0) {
     return (
       <p className="text-sm text-zinc-500">
-        No members yet.{' '}
-        <Link className="underline" to="../roster">
-          Add the committee’s members
-        </Link>{' '}
+        No one on the roster yet.{' '}
+        <button className="underline" onClick={onOpenRoster}>
+          Add the committee’s positions
+        </button>{' '}
         to start scoring.
       </p>
     )

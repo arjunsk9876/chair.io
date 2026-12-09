@@ -40,7 +40,7 @@ export function SpeakersListPanel({ state, update, nameOf, showSpeaker }: Props)
 
       <PositionSearch
         label="Add to speakers list"
-        placeholder={state.positions.length ? 'Type a position and press Enter' : 'Add members first'}
+        placeholder={state.positions.length ? 'Type a position and press Enter' : 'Chairs add the roster first'}
         positions={state.positions}
         exclude={(p) => queue.includes(p.id)}
         onPick={(p) => update((s) => ({ ...s, gsl: gslAdd(s.gsl, p.id) }))}

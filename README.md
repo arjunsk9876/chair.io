@@ -41,8 +41,7 @@ supabase/
 | Path | Who |
 | --- | --- |
 | `/` | Conference home |
-| `/c/:id/roster` | Members: chairs add positions and delegates, take attendance |
-| `/c/:id/chair` | Chairs and vice chairs |
+| `/c/:id/chair` | Chairs: feedback and scoring, plus the roster and attendance they manage |
 | `/c/:id/tech` | Tech operator: timer, tally, moderated caucus, general speakers list |
 | `/c/:id/backroom` | Backroom and crisis staff |
 | `/projector/:id` | Room-facing timer (second window on HDMI display) |
