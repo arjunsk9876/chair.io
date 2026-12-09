@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 import { btn, inputCls, NumberField, Panel } from '../components/ui'
 import { useClock } from '../hooks/useClock'
 import { useCommittee } from '../hooks/useCommittee'
+import { usePanelOrder } from '../hooks/useLayout'
 import { formatClock } from '../lib/caucus'
 import * as clock from '../lib/clock'
 import { countAttendance } from '../lib/roster'
@@ -96,21 +97,51 @@ export function TechWorkspace() {
   const showSpeaker = (name: string | null, seconds: number) =>
     timer.apply((c) => clock.setSpeaker(c, name, seconds * 1000))
   const voting = countAttendance(state.positions, state.attendance).present_and_voting
+  const [arranging, setArranging] = useState(false)
+
+  const panels: Record<string, { label: string; node: ReactNode }> = {
+    timer: { label: 'Timer', node: <ClockPanel committeeId={committeeId} timer={timer} /> },
+    motions: {
+      label: 'Motions',
+      node: <MotionsPanel state={state} update={update} nameOf={nameOf} attendanceVoting={voting} showSpeaker={showSpeaker} />,
+    },
+    caucus: { label: 'Moderated caucus', node: <CaucusPanel state={state} update={update} nameOf={nameOf} showSpeaker={showSpeaker} /> },
+    gsl: { label: 'General speakers list', node: <SpeakersListPanel state={state} update={update} nameOf={nameOf} showSpeaker={showSpeaker} /> },
+    tally: { label: 'Tally calculator', node: <TallyCalculator attendanceVoting={voting} /> },
+    documents: { label: 'Documents and projector', node: <DocumentsPanel committeeId={committeeId} state={state} update={update} /> },
+  }
+  const { order, move, reset } = usePanelOrder('tech', Object.keys(panels))
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <ClockPanel committeeId={committeeId} timer={timer} />
-      <MotionsPanel
-        state={state}
-        update={update}
-        nameOf={nameOf}
-        attendanceVoting={voting}
-        showSpeaker={showSpeaker}
-      />
-      <CaucusPanel state={state} update={update} nameOf={nameOf} showSpeaker={showSpeaker} />
-      <SpeakersListPanel state={state} update={update} nameOf={nameOf} showSpeaker={showSpeaker} />
-      <TallyCalculator attendanceVoting={voting} />
-      <DocumentsPanel committeeId={committeeId} state={state} update={update} />
+    <div className="flex flex-col gap-3">
+      <div className="flex justify-end gap-2 text-xs">
+        <button className="underline" onClick={() => setArranging((a) => !a)} aria-pressed={arranging}>
+          {arranging ? 'Done arranging' : 'Arrange panels'}
+        </button>
+        {arranging && (
+          <button className="underline" onClick={reset}>
+            Reset layout
+          </button>
+        )}
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        {order.map((id, i) => (
+          <div key={id} className="flex flex-col gap-1">
+            {arranging && (
+              <div className="flex items-center gap-1 text-xs text-zinc-500">
+                {panels[id].label}
+                <button className="ml-auto rounded border px-2 dark:border-zinc-700" aria-label={`Move ${panels[id].label} earlier`} disabled={i === 0} onClick={() => move(id, -1)}>
+                  ←
+                </button>
+                <button className="rounded border px-2 dark:border-zinc-700" aria-label={`Move ${panels[id].label} later`} disabled={i === order.length - 1} onClick={() => move(id, 1)}>
+                  →
+                </button>
+              </div>
+            )}
+            {panels[id].node}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

@@ -79,7 +79,7 @@ export function CaucusPanel({ state, update, nameOf, showSpeaker }: Props) {
 
   if (!c) {
     return (
-      <Panel title="Moderated caucus">
+      <Panel id="caucus" title="Moderated caucus">
         <OpenCaucusForm
           onOpen={(title, totalSec, speakerSec) =>
             update((s) =>
@@ -106,6 +106,7 @@ export function CaucusPanel({ state, update, nameOf, showSpeaker }: Props) {
 
   return (
     <Panel
+      id="caucus"
       title={`Moderated caucus · ${c.title}`}
       actions={
         <button
