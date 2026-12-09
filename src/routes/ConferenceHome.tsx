@@ -6,10 +6,10 @@ import { createCommittee, KIND_LABEL, loadCommittees, saveCommittees, type Commi
 import { flagsFor } from '../lib/flags'
 import type { CommitteeKind } from '../lib/pipeline'
 import { signInWithGoogle, supabase } from '../lib/supabase'
+import { SharedCommittees } from './home/SharedCommittees'
+import { signOut, useSession } from '../lib/sync/account'
 
-// TODO(milestone 2): conferences, committees and staff invitations from Supabase.
-
-function Flags({ id }: { id: string }) {
+export function Flags({ id }: { id: string }) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 15_000)
@@ -37,23 +37,35 @@ export function ConferenceHome() {
   const [kind, setKind] = useState<CommitteeKind>('general_assembly')
 
   useEffect(() => saveCommittees(committees), [committees])
+  const { session } = useSession()
 
   return (
     <div className="mx-auto max-w-3xl p-6">
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-semibold">chair.io</h1>
-        <button
-          type="button"
-          onClick={() => void signInWithGoogle()}
-          disabled={!supabase}
-          className="rounded border px-3 py-1 text-sm disabled:opacity-50 dark:border-zinc-700"
-          title={supabase ? undefined : 'Fill in .env.local to enable sign-in'}
-        >
-          Sign in with Google
-        </button>
+        {session ? (
+          <span className="text-sm text-zinc-500">
+            {session.user.email}{' '}
+            <button type="button" className="underline" onClick={() => void signOut()}>
+              Sign out
+            </button>
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void signInWithGoogle()}
+            disabled={!supabase}
+            className="rounded border px-3 py-1 text-sm disabled:opacity-50 dark:border-zinc-700"
+            title={supabase ? undefined : 'Fill in .env.local to enable sign-in'}
+          >
+            Sign in with Google
+          </button>
+        )}
       </div>
 
-      <h2 className="mb-2 text-sm font-medium text-zinc-500">Committees</h2>
+      {session && <SharedCommittees userId={session.user.id} />}
+
+      <h2 className="mb-2 text-sm font-medium text-zinc-500">{session ? 'On this device only' : 'Committees'}</h2>
       {committees.length === 0 ? (
         <p className="mb-4 text-sm text-zinc-500">No committees yet. Add the first one below.</p>
       ) : (
